@@ -138,7 +138,8 @@ class User{
 	static int nextID;
 	int id;
 	string Name;
-	User (){
+	User (string name){
+		Name = name;
 		id = nextID;
 		nextID++;
 	}
@@ -187,8 +188,13 @@ int main (){
 	
 	double operation=0;
 	Bank bank;
-	User costumer;
+	string myName;
 	Employee emp;
+	cout << "What is your name?" << "\n";
+	cin >> myName;
+	User newUser(myName);
+	bank.users.push_back(newUser);
+	User& costumer = bank.users.back();
 	do {
 		cout << "Welcome the bank!" << "\n"; // All of these outputs for control. I ll delete them later and i know there is at least one bug. I am deferring them for now :)
 		cout << "Choose what do you want do(1:Create an account, 2:Exit, 3:Use your account, 4:Show IDs, 5:Show Transaction Logs)" << "\n";
@@ -274,6 +280,7 @@ int main (){
 					for (int j = 0; j < costumer.userAccounts[i].transactions.size(); j++){
 						costumer.userAccounts[i].transactions[j].showTransaction();
 					}
+					break;
 				}
 			}
 		} else {
