@@ -38,7 +38,13 @@ class Transaction{
 	}
 	double amount;
 	int date;
-	int type;
+	string type;
+	void showTransaction (){
+		cout << "Transaction" << "\n";
+		cout << "ID: " << id << "\n";
+		cout << "Type: " << type << "\n";
+		cout << "Amount: " << amount << "\n\n";
+	}
 };
 
 class Account{
@@ -66,6 +72,10 @@ class Account{
 			if (amount > 0){
 				if (balance >= amount){
 					balance -= amount;
+					Transaction transaction(&transactionCounter);
+					transaction.amount = amount;
+					transaction.type = "withdraw";
+					transactions.push_back(transaction);
 					return Results::Success;
 				}
 				else {
@@ -79,6 +89,10 @@ class Account{
 		Results deposit(double amount){
 			if (amount > 0){
 				balance += amount;
+				Transaction transaction(&transactionCounter);
+				transaction.amount = amount;
+				transaction.type = "deposit";
+				transactions.push_back(transaction);
 				return Results::Success;
 			} else {
 				return Results::InvalidAmount;
@@ -160,7 +174,7 @@ class Bank{
 	vector<User> users;
 	vector<Employee> employees;
 	vector<Transaction> transactions;
-	vector<Account> accounts;
+	vector<Account> accounts; // there is a bug here.
 };
 
 void Employee::createAccount(Bank& bank, User& user, int i, int* nextID){
@@ -177,7 +191,7 @@ int main (){
 	Employee emp;
 	do {
 		cout << "Welcome the bank!" << "\n"; // All of these outputs for control. I ll delete them later and i know there is at least one bug. I am deferring them for now :)
-		cout << "Choose what do you want do(1:Create an account, 2:Exit, 3:Use your account, 4:Show IDs)" << "\n";
+		cout << "Choose what do you want do(1:Create an account, 2:Exit, 3:Use your account, 4:Show IDs, 5:Show Transaction Logs)" << "\n";
 		cin >> operation;
 		if (operation == 1){
 			operation = 0;
@@ -188,7 +202,8 @@ int main (){
 			cout << "Your account has been created successfully!" << "\n";
 			operation = 0;
 			continue;
-		} else if (operation == 3){
+		} 
+		else if (operation == 3){
 			if (costumer.userAccounts.size() == 0){
 				cout << "Please create an account first!" << "\n";
 				continue;
@@ -245,8 +260,23 @@ int main (){
 				cout << "Account(" << costumer.userAccounts[i].type_of_account() <<") id: " << costumer.userAccounts[i].id << "\n";
 			}
 			continue;
-		} 
-		else {
+		}
+		else if (operation == 5){
+			operation = 0;
+			cout << "Which account's transaction do you want to see." << "\n";
+			for (int i = 0; i < costumer.userAccounts.size(); i++){
+				cout << "Account(" << costumer.userAccounts[i].type_of_account() <<") id: " << costumer.userAccounts[i].id << "\n";
+				}
+			cout << "Please enter account id to use." << "\n";
+			cin >> operation;
+			for (int i = 0; i < costumer.userAccounts.size(); i++){
+				if (costumer.userAccounts[i].id == operation){
+					for (int j = 0; j < costumer.userAccounts[i].transactions.size(); j++){
+						costumer.userAccounts[i].transactions[j].showTransaction();
+					}
+				}
+			}
+		} else {
 			break;
 		}
 	} while (true);
