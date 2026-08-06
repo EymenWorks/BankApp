@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <iomanip>
 
 using namespace std;
 
@@ -29,6 +30,117 @@ enum class Results{
 	NoOutstandingDebt
 };
 
+class terminalUI {
+	public:
+	void showResult (Results result){
+		switch (result){
+		case Results::Success: printTitle("Completed successfully!"); break;
+		case Results::InvalidAmount: printTitle("Enter only digits"); break;
+		case Results::InsufficientFunds: printTitle("You dont have enough money"); break;
+		}
+	}
+	void mainMenu (){
+		printTitle("BANK");
+		cout << "|" << " 1:Sign up" << right << setw(31) << "|" << "\n";
+		cout << "|" << " 2:Log in" << right << setw(32) << "|" << "\n";
+		divider(1);
+	}
+	void printTitle (string title){
+			int width = 40, leftPadding=0, rightPadding=0;
+		if (title.length() % 2 == 0){
+			leftPadding = (width - title.length()) / 2 + title.length();
+			rightPadding = (width - leftPadding) + 1;
+		} else {
+			leftPadding = (width - (title.length()-1)) / 2 + title.length();
+			rightPadding = (width - leftPadding + 1);	
+		}
+		divider(1);
+		cout << "|" << right << setw(leftPadding) << title;
+		cout << right << setw(rightPadding) << "|" << "\n";
+		divider(1);
+	}
+	void divider (int type) {
+		switch (type){
+			case 1: for (int i=0; i<42; i++){
+						if (i==0 || i==41){
+							cout << "+";
+						} else {
+							cout << "-";
+						}
+					} cout << "\n"; break; 
+			case 2: for (int i=0; i<42; i++){
+						cout << "-";
+					} cout << "\n"; break;
+		}
+	}
+	void askName(){
+		printTitle("BANK");
+		cout << "|" << " What is your name?" << right << setw(22) << "|" << "\n";
+		divider(1);
+	}
+	void printUsers(string Name, int id){
+		int j=0;
+		if (id / 10 == 0){
+			j=1;
+		} else if (id / 10 == 1){
+			j=2;
+		}
+		printTitle("BANK");
+		cout << "|" << " User Name: " << Name << right << setw(29-Name.length()) << "|" << "\n";
+		cout << "|" << " User ID: "  << id << right << setw(31-j) << "|" << "\n";
+		divider(1);
+	}
+	void askTransaction (){
+		printTitle("BANK");
+		cout << "|" << " 1: Create an account" << right << setw(20) << "|" << "\n";
+		cout << "|" << " 2: Use your account" << right << setw(21) << "|" << "\n";
+		cout << "|" << " 3: Show transaction log" << right << setw(17) << "|" << "\n";
+		cout << "|" << " 4: Exit" << right << setw(33) << "|" << "\n";
+		divider(1);
+	}
+	void askAccountType(){
+		printTitle("BANK");
+		cout << "|" << " 1: USD" << right << setw(34) << "|" << "\n";
+		cout << "|" << " 2: EUR" << right << setw(34) << "|" << "\n"; 
+		cout << "|" << " 3: GBP" << right << setw(34) << "|" << "\n"; 
+		cout << "|" << " 4: TRY" << right << setw(34) << "|" << "\n";
+		divider(1); 
+	}
+	void printAccounts(string type, int id){
+		printTitle("BANK");
+		cout << "|" << " Account type: " << type << right << setw(26-type.length()) << "|" << "\n";
+		cout << "|" << " Account ID: "  << id << right << setw(28-1) << "|" << "\n";
+		divider(1);
+	}
+	void withdraw_or_deposit(){
+		printTitle("BANK");
+		cout << "|" << " 1: Withdraw" << right << setw(29) << "|" << "\n";
+		cout << "|" << " 2: Deposit" << right << setw(30) << "|" << "\n";
+		divider (1);
+	}
+	void showCurrentBalance(double i){
+		string s = to_string(i);
+		cout << "|" << " Current balance: " << i << right << setw(30-s.length()) << "|" << "\n";
+	}
+	double withdraw_and_deposit(double balance){
+		double amount;
+		divider(1);
+		showCurrentBalance(balance);
+		printTitle("Enter amount to withdraw/deposit");
+		cin >> amount;
+		return amount;
+	}
+	void showTransactions(int id, string type, double amount){
+		string s = to_string(id);
+		string str = to_string(amount);
+		printTitle("Transaction");
+		cout << "|" << " ID: " << id  << right << setw(36-s.length()) << "|" << "\n";
+		cout << "|" << " Type: " << type  << right << setw(34-type.length()) << "|" << "\n";
+		cout << "|" << " Amount: " << amount << right << setw(39-str.length()) << "|" << "\n";
+		divider(1);
+	}
+};
+
 class Transaction{
 	public:
 	int id;
@@ -39,12 +151,6 @@ class Transaction{
 	double amount;
 	int date;
 	string type;
-	void showTransaction (){
-		cout << "Transaction" << "\n";
-		cout << "ID: " << id << "\n";
-		cout << "Type: " << type << "\n";
-		cout << "Amount: " << amount << "\n\n";
-	}
 };
 
 class Account{
@@ -143,7 +249,7 @@ class User{
 		id = nextID;
 		nextID++;
 	}
-		vector<Account> userAccounts;
+		vector<Account*> userAccounts;
 		vector<BankCard> userCards;
 		vector<Loan> userLoans;
 		double creditScore;
@@ -175,148 +281,147 @@ class Bank{
 	vector<User> users;
 	vector<Employee> employees;
 	vector<Transaction> transactions;
-	vector<Account> accounts; // there is a bug here.
+	vector<Account> accounts;
 };
 
 void Employee::createAccount(Bank& bank, User& user, int i, int* nextID){
 	Account newAccount(i, nextID);
-	user.userAccounts.push_back(newAccount);
 	bank.accounts.push_back(newAccount);
+	user.userAccounts.push_back(&bank.accounts.back());
 }
 
 int main (){
 	
-	double operation=0;
+	double amount=0;
+	int operation=0;
 	Bank bank;
+	bank.accounts.reserve(1000);
 	string myName;
 	Employee emp;
+	terminalUI ui;
 	User* costumer = nullptr;
+	bool running = true;
 	do{
-		cout << "Welcome to the bank!" << "\n";
-		cout << "1:Sign up\t2:Log in as existing" << "\n";
+		ui.mainMenu();
 		cin >> operation;
-		if (operation == 1){
-			cout << "What is your name?" << "\n";
-			cin >> myName;
-			User newUser(myName);
-			bank.users.push_back(newUser);
-			costumer = &bank.users.back();
-			operation = 0;
-		} else {
-			if (bank.users.size() == 0){
-				operation = 0;
-				cout << "Please sign up first!" << "\n";
-				continue;
-			} else {
-				operation = 0;
-				for (int i = 0; i < bank.users.size(); i++){
-					cout << "User Name:" << bank.users[i].Name << "\n";
-					cout << "User ID:" << bank.users[i].id << "\n\n";
-				}
-				cout << "Please enter user id to log in" << "\n";
-				cin >> operation;
-				for (int j = 0; j < bank.users.size(); j++){
-					if (bank.users[j].id == operation){
+		switch (operation){
+			case 1: {
+					ui.askName();
+					cin.ignore();
+					getline(cin, myName);
+					User newUser(myName);
+					bank.users.push_back((newUser));
+					costumer = &bank.users.back();
+					operation = 0; break;
+				}	
+			case 2: {
+					if (bank.users.size() == 0){
 						operation = 0;
-						costumer = &bank.users[j];
+						cout << "Please sign up first!" << "\n";
+						continue;
+					} else {
+						for (int i = 0; i < bank.users.size(); i++){
+							ui.printUsers(bank.users[i].Name, bank.users[i].id);
+						}
+						ui.printTitle("Please enter user id to log in");
+						operation = 0;
+						cin >> operation;
+						for (int i = 0; i < bank.users.size(); i++){
+							if (bank.users[i].id == operation){
+								operation = 0;
+								costumer = &bank.users[i];
+								break;
+							}
+						}
 						break;
+					}			 
+				}
+				default : {
+					ui.printTitle("Invalid Option!");
+					break;
+				}
+		}
+	}while (costumer == nullptr);
+	do {
+		ui.askTransaction();
+		cin >> operation;
+		switch (operation){
+			operation = 0;
+			case 1: {
+				ui.askAccountType();
+				cin >> operation;
+				emp.createAccount(bank, *costumer, operation, &costumer->accountCounter);
+				ui.printTitle("Created Successfully!");
+				cout << "\n";
+				operation = 0;
+				continue;
+				break;
+			}
+			case 2: {
+				if (costumer->userAccounts.size() == 0){
+					ui.printTitle("You need an account");
+					continue;
+				} else {
+					ui.printTitle("Enter account id to use");
+					for (int i = 0; i < costumer->userAccounts.size(); i++){
+						ui.printAccounts(costumer->userAccounts[i]->type_of_account(), costumer->userAccounts[i]->id);
 					}
+					cin >> operation;
+					for (int i = 0; i < costumer->userAccounts.size(); i++){
+						if (costumer->userAccounts[i]->id == operation){
+							operation = 0;
+							ui.withdraw_or_deposit();
+							cin >> operation;
+							switch (operation){
+								case 1: {
+									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance());
+									Results result = costumer->userAccounts[i]->withdraw(amount);
+									ui.showResult(result);
+									amount = 0;
+									break;
+								} 
+								case 2: {
+									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance());
+									Results result = costumer->userAccounts[i]->deposit(amount);
+									ui.showResult(result);
+									break;
+								}
+								default : {
+									ui.printTitle("Invalid Option!");
+									break;
+								} 
+							}
+						}
+					}
+					
 				}
 				break;
 			}
-		}
-	}while (true);
-	do {
-		 // All of these outputs for control. I ll delete them later and i know there is at least one bug. I am deferring them for now :)
-		cout << "Choose what do you want do(1:Create an account, 2:Exit, 3:Use your account, 4:Show IDs, 5:Show Transaction Logs)" << "\n";
-		cin >> operation;
-		if (operation == 1){
-			operation = 0;
-			cout << "What type of account do you want to create?" << "\n";
-			cout << "Options:" << "1.USD\t2.EUR\t3.GBP\t4.TRY." << "\n";
-			cin >> operation;
-			emp.createAccount(bank, *costumer, operation, &costumer->accountCounter);
-			cout << "Your account has been created successfully!" << "\n";
-			operation = 0;
-			continue;
-		} 
-		else if (operation == 3){
-			if (costumer->userAccounts.size() == 0){
-				cout << "Please create an account first!" << "\n";
-				continue;
-			}
-			else {
-				cout << "Which account do you want to use:" << "\n";
+			case 3: {
+				ui.printTitle("Enter account id to see logs");
 				for (int i = 0; i < costumer->userAccounts.size(); i++){
-				cout << "Account(" << costumer->userAccounts[i].type_of_account() <<") id: " << costumer->userAccounts[i].id << "\n";
-				}
-				cout << "Please enter account id to use." << "\n";
+						ui.printAccounts(costumer->userAccounts[i]->type_of_account(), costumer->userAccounts[i]->id);
+					}
 				cin >> operation;
 				for (int i = 0; i < costumer->userAccounts.size(); i++){
-					if (costumer->userAccounts[i].id == operation){
-						operation = 0;
-						cout << "Choose what do you want to do(1:withdraw, 2:deposit)" << "\n";
-						cin >> operation;
-						if (operation == 1){
-							operation = 0;
-							cout << "You have " << costumer->userAccounts[i].getBalance() << " cash." << "\n";
-							cout << "How much do you want to withdraw" << "\n";
-							cin >> operation;
-							Results result = costumer->userAccounts[i].withdraw(operation);
-							switch (result){
-								case Results::Success: cout << "You withdrawed " << operation << " cash." << "\n";
-									cout << "Your current balance is " << costumer->userAccounts[i].getBalance() << " cash." << "\n"; break;
-								case Results::InvalidAmount: cout << "Please enter only digits!" << "\n"; break;
-								case Results::InsufficientFunds: cout << "You do not have enough balance to withdraw!" << "\n"; break;
+						if (costumer->userAccounts[i]->id == operation){
+							for (int j = 0; j < costumer->userAccounts[i]->transactions.size(); j++){
+								ui.showTransactions(costumer->userAccounts[i]->transactions[j].id, costumer->userAccounts[i]->transactions[j].type, costumer->userAccounts[i]->transactions[j].amount);
 							}
-							operation = 0;
-						} 
-						else if (operation == 2){
-							operation = 0;
-							cout << "You have " << costumer->userAccounts[i].getBalance() << " cash." << "\n";
-							cout << "How much do you want to deposit?" << "\n";
-							cin >> operation;
-							Results result = costumer->userAccounts[i].deposit(operation);
-							switch (result){
-								case Results::Success: cout << "You deposited " << operation << " cash." << "\n";
-									cout << "Your current balance is " << costumer->userAccounts[i].getBalance() << " cash." << "\n"; break;
-								case Results::InvalidAmount: cout << "Please enter only digits!" << "\n"; break;
-								case Results::InsufficientFunds: cout << "You do not have enough balance to withdraw!" << "\n"; break;
-							}
-							operation = 0;
+							break;
 						}
-						break;
 					}
-				}
+				break;
+			}
+			case 4: {
+				running = false;
+				break;
+			}
+			default : {
+				ui.printTitle("Invalid Option!");
+				break;
 			}
 		}
-		else if(operation == 4){
-			operation = 0;
-			cout << "User id: " << costumer->id << "\n";
-			for (int i = 0; i < costumer->userAccounts.size(); i++){
-				cout << "Account(" << costumer->userAccounts[i].type_of_account() <<") id: " << costumer->userAccounts[i].id << "\n";
-			}
-			continue;
-		}
-		else if (operation == 5){
-			operation = 0;
-			cout << "Which account's transaction do you want to see." << "\n";
-			for (int i = 0; i < costumer->userAccounts.size(); i++){
-				cout << "Account(" << costumer->userAccounts[i].type_of_account() <<") id: " << costumer->userAccounts[i].id << "\n";
-				}
-			cout << "Please enter account id to use." << "\n";
-			cin >> operation;
-			for (int i = 0; i < costumer->userAccounts.size(); i++){
-				if (costumer->userAccounts[i].id == operation){
-					for (int j = 0; j < costumer->userAccounts[i].transactions.size(); j++){
-						costumer->userAccounts[i].transactions[j].showTransaction();
-					}
-					break;
-				}
-			}
-		} else {
-			break;
-		}
-	} while (true);
+	} while (running);
 	return 0;
 }
