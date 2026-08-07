@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <iomanip>
+#include <map>
 
 using namespace std;
 
@@ -30,6 +31,200 @@ enum class Results{
 	NoOutstandingDebt
 };
 
+class Transaction{
+	public:
+	int id;
+	Transaction (int* nextID){
+		id = *nextID;
+		(*nextID)++;
+	}
+	double amount;
+	int date;
+	string type;
+};
+
+class Account{
+	public:
+	int transactionCounter = 1;
+	int id;
+	double balance;
+	enum class Currency{
+		USD = 1,
+		EUR,
+		GBP,
+		TRY
+	};
+	Currency currency;
+	vector<Transaction> transactions;
+		void freezeAcc();
+		void unfreezeAcc();
+		Account (int i1, int* nextID){
+			id = *nextID;
+			balance = 0.0;
+			currency = static_cast<Currency>(i1);
+			(*nextID)++;
+		}
+		Results withdraw(double amount){
+			if (amount > 0){
+				if (balance >= amount){
+					balance -= amount;
+					Transaction transaction(&transactionCounter);
+					transaction.amount = amount;
+					transaction.type = "withdraw";
+					transactions.push_back(transaction);
+					return Results::Success;
+				}
+				else {
+					return Results::InsufficientFunds;
+				}
+			} 
+			else {
+				return Results::InvalidAmount;
+			}
+		}
+		Results deposit(double amount){
+			if (amount > 0){
+				balance += amount;
+				Transaction transaction(&transactionCounter);
+				transaction.amount = amount;
+				transaction.type = "deposit";
+				transactions.push_back(transaction);
+				return Results::Success;
+			} else {
+				return Results::InvalidAmount;
+			}
+		}
+		void billPayment();
+		double getBalance(){
+			return balance;
+		}
+		void adjustBalance(double amount){
+			balance += amount;
+		}
+		string type_of_account(){
+			string type_of_currency;
+			switch (currency){
+				case Currency::USD: type_of_currency = "USD"; break;
+				case Currency::EUR: type_of_currency = "EUR"; break;
+				case Currency::GBP: type_of_currency = "GBP"; break;
+				case Currency::TRY: type_of_currency = "TRY"; break;
+			}
+			return type_of_currency;
+		}
+		Currency getCurrency(){
+			return currency;
+		}
+};
+
+class BankCard{
+	string cardNumber;
+	string cvv;
+	string expiry;
+	bool isBlocked;
+	void block();
+	void activate();
+};
+
+class Loan{
+	double interestRate;
+	double remainingDebt;
+	double monthlyPayment;
+	void payInstallment();
+	double calculateInterest();
+};
+
+class User{
+	public:
+	int accountCounter = 1;
+	static int nextID;
+	int id;
+	string Name;
+	User (string name){
+		Name = name;
+		id = nextID;
+		nextID++;
+	}
+		vector<Account*> userAccounts;
+		vector<BankCard> userCards;
+		vector<Loan> userLoans;
+		double creditScore;
+};
+
+int User::nextID = 1;
+
+class Bank;
+
+class Employee{
+	public:
+	void approveLoan();
+	void createAccount(Bank& bank,User& user, int i, int* nextID);
+	void closeAccount();
+	void createCard();
+	void closeCard();
+};
+
+class ATM{
+	double cash;
+	string location;
+	void withdraw();
+	void deposit();
+	void printReceipt();
+};
+
+class Bank{
+	map <Account::Currency, double> exchange;
+	public:
+		Bank(){
+			exchange.insert({Account::Currency::USD, 1.0});
+			exchange.insert({Account::Currency::EUR, 1.16});
+			exchange.insert({Account::Currency::GBP, 1.35});
+			exchange.insert({Account::Currency::TRY, 0.021});
+		}
+	double convertCurrency(Account::Currency currencyFrom, Account::Currency currencyTo, double amount){
+		if (currencyFrom == currencyTo) return amount;
+		double amountInUsd = amount * exchange[currencyFrom];
+		double converted = amountInUsd / exchange[currencyTo];
+		return converted;
+	}
+	vector<User> users;
+	vector<Employee> employees;
+	vector<Transaction> transactions;
+	vector<Account> accounts;
+	Results Transfer(Account& from,Account& to, double amount){
+		if (&from.id == &to.id) return Results::SameAccountTransfer;
+		else {
+			if (amount > 0){
+				if (from.getBalance() >= amount){
+					from.adjustBalance(-amount);
+					Transaction transaction(&from.transactionCounter);
+					transaction.amount = amount;
+					transaction.type = "Transfer Out";
+					from.transactions.push_back(transaction);
+					amount = convertCurrency(from.getCurrency(),to.getCurrency(), amount);
+					to.adjustBalance(amount);
+					Transaction transaction1(&to.transactionCounter);
+					transaction1.amount = amount;
+					transaction1.type = "Transfer In";
+					to.transactions.push_back(transaction1);
+					return Results::Success;
+				} 
+				else {
+					return Results::InsufficientFunds;
+				}
+			} 
+			else {
+				return Results::InvalidAmount;
+			}
+		}	
+	}
+};
+
+void Employee::createAccount(Bank& bank, User& user, int i, int* nextID){
+	Account newAccount(i, nextID);
+	bank.accounts.push_back(newAccount);
+	user.userAccounts.push_back(&bank.accounts.back());
+}
+
 class terminalUI {
 	public:
 	void showResult (Results result){
@@ -37,6 +232,7 @@ class terminalUI {
 		case Results::Success: printTitle("Completed successfully!"); break;
 		case Results::InvalidAmount: printTitle("Enter only digits"); break;
 		case Results::InsufficientFunds: printTitle("You dont have enough money"); break;
+		case Results::SameAccountTransfer: printTitle("Dont select current account"); break;
 		}
 	}
 	void mainMenu (){
@@ -112,10 +308,11 @@ class terminalUI {
 		cout << "|" << " Account ID: "  << id << right << setw(28-1) << "|" << "\n";
 		divider(1);
 	}
-	void withdraw_or_deposit(){
+	void menuUI(){
 		printTitle("BANK");
 		cout << "|" << " 1: Withdraw" << right << setw(29) << "|" << "\n";
 		cout << "|" << " 2: Deposit" << right << setw(30) << "|" << "\n";
+		cout << "|" << " 3: Transfer" << right << setw(29) << "|" << "\n";
 		divider (1);
 	}
 	void showCurrentBalance(double i){
@@ -130,165 +327,17 @@ class terminalUI {
 		cin >> amount;
 		return amount;
 	}
-	void showTransactions(int id, string type, double amount){
+	void showTransactions(int id, string type, double amount, string currencyType){
 		string s = to_string(id);
 		string str = to_string(amount);
+		int total_length  = currencyType.length() + str.length();
 		printTitle("Transaction");
 		cout << "|" << " ID: " << id  << right << setw(36-s.length()) << "|" << "\n";
 		cout << "|" << " Type: " << type  << right << setw(34-type.length()) << "|" << "\n";
-		cout << "|" << " Amount: " << amount << right << setw(39-str.length()) << "|" << "\n";
+		cout << "|" << " Amount: " << amount << " " << currencyType << right << setw(38-total_length) << "|" << "\n";
 		divider(1);
 	}
 };
-
-class Transaction{
-	public:
-	int id;
-	Transaction (int* nextID){
-		id = *nextID;
-		(*nextID)++;
-	}
-	double amount;
-	int date;
-	string type;
-};
-
-class Account{
-	public:
-	int transactionCounter = 1;
-	int id;
-	double balance;
-	enum class Currency{
-		USD = 1,
-		EUR,
-		GBP,
-		TRY
-	};
-	Currency currency;
-	vector<Transaction> transactions;
-		void freezeAcc();
-		void unfreezeAcc();
-		Account (int i1, int* nextID){
-			id = *nextID;
-			balance = 0.0;
-			currency = static_cast<Currency>(i1);
-			(*nextID)++;
-		}
-		Results withdraw(double amount){
-			if (amount > 0){
-				if (balance >= amount){
-					balance -= amount;
-					Transaction transaction(&transactionCounter);
-					transaction.amount = amount;
-					transaction.type = "withdraw";
-					transactions.push_back(transaction);
-					return Results::Success;
-				}
-				else {
-					return Results::InsufficientFunds;
-				}
-			} 
-			else {
-				return Results::InvalidAmount;
-			}
-		}
-		Results deposit(double amount){
-			if (amount > 0){
-				balance += amount;
-				Transaction transaction(&transactionCounter);
-				transaction.amount = amount;
-				transaction.type = "deposit";
-				transactions.push_back(transaction);
-				return Results::Success;
-			} else {
-				return Results::InvalidAmount;
-			}
-		}
-		void transfer();
-		void billPayment();
-		double getBalance(){
-			return balance;
-		}
-		string type_of_account(){
-			string type_of_currency;
-			switch (currency){
-				case Currency::USD: type_of_currency = "USD"; break;
-				case Currency::EUR: type_of_currency = "EUR"; break;
-				case Currency::GBP: type_of_currency = "GBP"; break;
-				case Currency::TRY: type_of_currency = "TRY"; break;
-			}
-			return type_of_currency;
-		}
-};
-
-class BankCard{
-	string cardNumber;
-	string cvv;
-	string expiry;
-	bool isBlocked;
-	void block();
-	void activate();
-};
-
-class Loan{
-	double interestRate;
-	double remainingDebt;
-	double monthlyPayment;
-	void payInstallment();
-	double calculateInterest();
-};
-
-class User{
-	public:
-	int accountCounter = 1;
-	static int nextID;
-	int id;
-	string Name;
-	User (string name){
-		Name = name;
-		id = nextID;
-		nextID++;
-	}
-		vector<Account*> userAccounts;
-		vector<BankCard> userCards;
-		vector<Loan> userLoans;
-		double creditScore;
-};
-
-int User::nextID = 1;
-
-class Bank;
-
-class Employee{
-	public:
-	void approveLoan();
-	void createAccount(Bank& bank,User& user, int i, int* nextID);
-	void closeAccount();
-	void createCard();
-	void closeCard();
-};
-
-class ATM{
-	double cash;
-	string location;
-	void withdraw();
-	void deposit();
-	void printReceipt();
-};
-
-class Bank{
-	public:
-	vector<User> users;
-	vector<Employee> employees;
-	vector<Transaction> transactions;
-	vector<Account> accounts;
-};
-
-void Employee::createAccount(Bank& bank, User& user, int i, int* nextID){
-	Account newAccount(i, nextID);
-	bank.accounts.push_back(newAccount);
-	user.userAccounts.push_back(&bank.accounts.back());
-}
 
 int main (){
 	
@@ -346,8 +395,8 @@ int main (){
 		ui.askTransaction();
 		cin >> operation;
 		switch (operation){
-			operation = 0;
 			case 1: {
+				operation = 0;
 				ui.askAccountType();
 				cin >> operation;
 				emp.createAccount(bank, *costumer, operation, &costumer->accountCounter);
@@ -358,6 +407,7 @@ int main (){
 				break;
 			}
 			case 2: {
+				operation = 0;
 				if (costumer->userAccounts.size() == 0){
 					ui.printTitle("You need an account");
 					continue;
@@ -370,7 +420,7 @@ int main (){
 					for (int i = 0; i < costumer->userAccounts.size(); i++){
 						if (costumer->userAccounts[i]->id == operation){
 							operation = 0;
-							ui.withdraw_or_deposit();
+							ui.menuUI();
 							cin >> operation;
 							switch (operation){
 								case 1: {
@@ -384,17 +434,35 @@ int main (){
 									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance());
 									Results result = costumer->userAccounts[i]->deposit(amount);
 									ui.showResult(result);
+									amount = 0;
 									break;
 								}
-								default : {
-									ui.printTitle("Invalid Option!");
-									break;
-								} 
+								case 3: {
+									operation = 0;
+									ui.printTitle("Enter account id to use");
+									for (int j = 0; j < costumer->userAccounts.size(); j++){
+										ui.printAccounts(costumer->userAccounts[j]->type_of_account(), costumer->userAccounts[j]->id);
+									}
+									cin >> operation;
+									for (int j = 0; j < costumer->userAccounts.size(); j++){
+										if (costumer->userAccounts[j]->id == operation){
+											operation = 0;
+											ui.printTitle("Enter Amount");
+											ui.showCurrentBalance(costumer->userAccounts[i]->getBalance());
+											ui.divider(1);
+											cin >> amount;
+											Results result = bank.Transfer(*costumer->userAccounts[i], *costumer->userAccounts[j], amount);
+											ui.showResult(result);
+											amount = 0;
+											}
+										}
+									}
+								}
+								break;
+								}
 							}
+							break;
 						}
-					}
-					
-				}
 				break;
 			}
 			case 3: {
@@ -406,7 +474,7 @@ int main (){
 				for (int i = 0; i < costumer->userAccounts.size(); i++){
 						if (costumer->userAccounts[i]->id == operation){
 							for (int j = 0; j < costumer->userAccounts[i]->transactions.size(); j++){
-								ui.showTransactions(costumer->userAccounts[i]->transactions[j].id, costumer->userAccounts[i]->transactions[j].type, costumer->userAccounts[i]->transactions[j].amount);
+								ui.showTransactions(costumer->userAccounts[i]->transactions[j].id, costumer->userAccounts[i]->transactions[j].type, costumer->userAccounts[i]->transactions[j].amount, costumer->userAccounts[i]->type_of_account());
 							}
 							break;
 						}
