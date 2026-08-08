@@ -28,7 +28,10 @@ enum class Results{
 	TransferNotAllowed,
 	LoanNotApproved,
 	InstallmentAlreadyPaid,
-	NoOutstandingDebt
+	NoOutstandingDebt,
+	InvalidID,
+	Cancelled,
+	NoAccount
 };
 
 class Transaction{
@@ -46,8 +49,8 @@ class Transaction{
 class Account{
 	public:
 	int transactionCounter = 1;
-	int id;
 	double balance;
+	int id;
 	enum class Currency{
 		USD = 1,
 		EUR,
@@ -113,6 +116,9 @@ class Account{
 		}
 		Currency getCurrency(){
 			return currency;
+		}
+		int getID(){
+			return id;
 		}
 };
 
@@ -191,7 +197,7 @@ class Bank{
 	vector<Transaction> transactions;
 	vector<Account> accounts;
 	Results Transfer(Account& from,Account& to, double amount){
-		if (&from.id == &to.id) return Results::SameAccountTransfer;
+		if (from.id == to.id) return Results::SameAccountTransfer;
 		else {
 			if (amount > 0){
 				if (from.getBalance() >= amount){
@@ -233,6 +239,9 @@ class terminalUI {
 		case Results::InvalidAmount: printTitle("Enter only digits"); break;
 		case Results::InsufficientFunds: printTitle("You dont have enough money"); break;
 		case Results::SameAccountTransfer: printTitle("Dont select current account"); break;
+		case Results::InvalidID: printTitle("ID not found"); break;
+		case Results::Cancelled: printTitle("Cancelled"); break;
+		case Results::NoAccount: printTitle("Account not found"); break;
 		}
 	}
 	void mainMenu (){
@@ -291,7 +300,8 @@ class terminalUI {
 		cout << "|" << " 1: Create an account" << right << setw(20) << "|" << "\n";
 		cout << "|" << " 2: Use your account" << right << setw(21) << "|" << "\n";
 		cout << "|" << " 3: Show transaction log" << right << setw(17) << "|" << "\n";
-		cout << "|" << " 4: Exit" << right << setw(33) << "|" << "\n";
+		cout << "|" << " 4: Change user" << right << setw(26) << "|" << "\n";
+		cout << "|" << " 5: Exit" << right << setw(33) << "|" << "\n";
 		divider(1);
 	}
 	void askAccountType(){
@@ -315,14 +325,14 @@ class terminalUI {
 		cout << "|" << " 3: Transfer" << right << setw(29) << "|" << "\n";
 		divider (1);
 	}
-	void showCurrentBalance(double i){
+	void showCurrentBalance(double i, string CurrencyType){
 		string s = to_string(i);
-		cout << "|" << " Current balance: " << i << right << setw(30-s.length()) << "|" << "\n";
+		cout << "|" << " Current balance: " << i << " " << CurrencyType << right << setw(26-s.length()) << "|" << "\n";
 	}
-	double withdraw_and_deposit(double balance){
+	double withdraw_and_deposit(double balance, string CurrencyType){
 		double amount;
 		divider(1);
-		showCurrentBalance(balance);
+		showCurrentBalance(balance, CurrencyType);
 		printTitle("Enter amount to withdraw/deposit");
 		cin >> amount;
 		return amount;
@@ -337,6 +347,21 @@ class terminalUI {
 		cout << "|" << " Amount: " << amount << " " << currencyType << right << setw(38-total_length) << "|" << "\n";
 		divider(1);
 	}
+	void askTransfer(){
+		printTitle("BANK");
+		cout << "|" << " 1: Transfer between accounts" << right << setw(12) << "|" << "\n";
+		cout << "|" << " 2: Transfer between users" << right << setw(15) << "|" << "\n";
+		divider (1);
+	}
+	void confirmTransfer(Account& from, Account& to){
+		printTitle("TRANSFER");
+		cout << "|" << " User doesnt have " << from.type_of_account() << " account" << right << setw(12) << "|" << "\n";
+		cout << "|" << " User has " << to.type_of_account() << " account" << right << setw(20) << "|" << "\n";
+		divider (1);
+		cout << "|" << " 1: Convert and send" << right << setw(21) << "|" << "\n";
+		cout << "|" << " 2: Cancel" << right << setw(29) << "|" << "\n";
+		divider (1);
+	}
 };
 
 int main (){
@@ -350,6 +375,8 @@ int main (){
 	terminalUI ui;
 	User* costumer = nullptr;
 	bool running = true;
+	bool doesBankHave = false;
+	bool doesHaveAccount = false;
 	do{
 		ui.mainMenu();
 		cin >> operation;
@@ -360,7 +387,6 @@ int main (){
 					getline(cin, myName);
 					User newUser(myName);
 					bank.users.push_back((newUser));
-					costumer = &bank.users.back();
 					operation = 0; break;
 				}	
 			case 2: {
@@ -383,7 +409,7 @@ int main (){
 							}
 						}
 						break;
-					}			 
+					}		 
 				}
 				default : {
 					ui.printTitle("Invalid Option!");
@@ -424,38 +450,112 @@ int main (){
 							cin >> operation;
 							switch (operation){
 								case 1: {
-									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance());
+									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
 									Results result = costumer->userAccounts[i]->withdraw(amount);
 									ui.showResult(result);
 									amount = 0;
 									break;
 								} 
 								case 2: {
-									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance());
+									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
 									Results result = costumer->userAccounts[i]->deposit(amount);
 									ui.showResult(result);
 									amount = 0;
 									break;
 								}
 								case 3: {
+									ui.askTransfer();
 									operation = 0;
-									ui.printTitle("Enter account id to use");
-									for (int j = 0; j < costumer->userAccounts.size(); j++){
-										ui.printAccounts(costumer->userAccounts[j]->type_of_account(), costumer->userAccounts[j]->id);
-									}
 									cin >> operation;
-									for (int j = 0; j < costumer->userAccounts.size(); j++){
-										if (costumer->userAccounts[j]->id == operation){
+									switch (operation){
+										case 1: {
+											operation = 0;
+											ui.printTitle("Enter account id to use");
+											for (int j = 0; j < costumer->userAccounts.size(); j++){
+												ui.printAccounts(costumer->userAccounts[j]->type_of_account(), costumer->userAccounts[j]->id);
+											}
+											cin >> operation;
+											for (int j = 0; j < costumer->userAccounts.size(); j++){
+											if (costumer->userAccounts[j]->id == operation){
 											operation = 0;
 											ui.printTitle("Enter Amount");
-											ui.showCurrentBalance(costumer->userAccounts[i]->getBalance());
+											ui.showCurrentBalance(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
 											ui.divider(1);
 											cin >> amount;
 											Results result = bank.Transfer(*costumer->userAccounts[i], *costumer->userAccounts[j], amount);
 											ui.showResult(result);
 											amount = 0;
 											}
+											}
+											break;
 										}
+										case 2: {
+											doesBankHave = false;
+											doesHaveAccount = false;
+											operation = 0;
+											ui.printTitle("TRANSFER");
+											cout << "Enter recipient ID: ";
+											cin >> operation;
+											ui.divider(2);
+											cout << "\n";
+											for (int k = 0; k < bank.users.size(); k++){
+												if (bank.users[k].id == operation){
+													doesBankHave = true;
+													Account::Currency myCurrency = costumer->userAccounts[i]->getCurrency();
+													for (int h = 0; h < bank.users[k].userAccounts.size(); h++){
+														Account::Currency myCurrency1 = bank.users[k].userAccounts[h]->getCurrency();
+														if (myCurrency == myCurrency1){
+															doesHaveAccount = true;
+															ui.printTitle("Enter Amount");
+															ui.showCurrentBalance(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
+															ui.divider(1);
+															cin >> amount;
+															Results result = bank.Transfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[h], amount);
+															ui.showResult(result);
+															amount = 0;
+															operation = 0;
+															break;
+														}
+													}
+													if (!doesHaveAccount){
+														if (bank.users[k].userAccounts.size() != 0){
+															ui.printTitle("Enter Amount");
+															ui.showCurrentBalance(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
+															ui.divider(1);
+															cin >> amount;
+															ui.confirmTransfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[0]);
+															operation = 0;
+															cin >> operation;
+															switch (operation){
+																case 1: {
+																	Results result = bank.Transfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[0], amount);
+																	ui.showResult(result);
+																	amount = 0;
+																	operation = 0;
+																	break;
+																}
+																case 2:{
+																	ui.showResult(Results::Cancelled);
+																	break;
+																}
+															}
+														}
+														else { 
+															ui.showResult(Results::NoAccount);
+														}
+													}
+												}
+											}
+											if (!doesBankHave){
+												ui.showResult(Results::InvalidID);
+											}
+											break;
+										}
+										default : {
+											ui.printTitle("Invalid Amount");
+											break;
+										}
+									 }
 									}
 								}
 								break;
@@ -481,7 +581,23 @@ int main (){
 					}
 				break;
 			}
-			case 4: {
+			case 4 : {
+				for (int i = 0; i < bank.users.size(); i++){
+							ui.printUsers(bank.users[i].Name, bank.users[i].id);
+						}
+						ui.printTitle("Please enter user id to log in");
+						operation = 0;
+						cin >> operation;
+						for (int i = 0; i < bank.users.size(); i++){
+							if (bank.users[i].id == operation){
+								operation = 0;
+								costumer = &bank.users[i];
+								break;
+							}
+						}
+				break;
+			}
+			case 5: {
 				running = false;
 				break;
 			}
