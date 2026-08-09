@@ -3,6 +3,7 @@
 #include <vector>
 #include <iomanip>
 #include <map>
+#include <fstream>
 
 using namespace std;
 
@@ -61,11 +62,16 @@ class Account{
 	vector<Transaction> transactions;
 		void freezeAcc();
 		void unfreezeAcc();
-		Account (int i1, int* nextID){
+		Account (int currencyDecision, int* nextID){
 			id = *nextID;
 			balance = 0.0;
-			currency = static_cast<Currency>(i1);
+			currency = static_cast<Currency>(currencyDecision);
 			(*nextID)++;
+		}
+		Account (int accountID, int currencyDecision, double Balance){
+			id = accountID;
+			balance = Balance;
+			currency = static_cast<Currency>(currencyDecision);
 		}
 		Results withdraw(double amount){
 			if (amount > 0){
@@ -150,6 +156,11 @@ class User{
 		id = nextID;
 		nextID++;
 	}
+	User (int ID, string name){
+		Name = name;
+		id = ID;
+		nextID = ++ID;
+	}
 		vector<Account*> userAccounts;
 		vector<BankCard> userCards;
 		vector<Loan> userLoans;
@@ -222,6 +233,47 @@ class Bank{
 				return Results::InvalidAmount;
 			}
 		}	
+	}
+	void saveDatas(){
+		ofstream save_datas("Datas.txt");
+		for (int i = 0; i < users.size(); i++){
+			save_datas << users[i].id << "\n";
+			save_datas << users[i].Name << "\n";
+			int number_of_accounts = users[i].userAccounts.size();
+			save_datas << number_of_accounts << "\n";
+			for (int j = 0; j < users[i].userAccounts.size(); j++){
+				save_datas << users[i].userAccounts[j]->id << "\n";
+				int currencyDecision = static_cast<int>(users[i].userAccounts[j]->getCurrency());
+				save_datas << currencyDecision << "\n";
+				save_datas << users[i].userAccounts[j]->balance << "\n";
+			}
+		}
+	}
+	void loadDatas(){
+		ifstream load_datas("Datas.txt");
+		if (load_datas.is_open()){
+			int userID;
+			string userName;
+			int accountNumber;
+			int accountID;
+			int accountCurrency;
+			double accountBalance;
+			while (load_datas >> userID){
+				load_datas.ignore();
+				getline (load_datas, userName);
+				User u1 (userID,userName);
+				users.push_back(u1);
+				load_datas >> accountNumber;
+				for (int i = 0; i < accountNumber; i++){
+					load_datas >> accountID;
+					load_datas >> accountCurrency;
+					load_datas >> accountBalance;
+					Account newAccount(accountID, accountCurrency, accountBalance);
+					accounts.push_back(newAccount);
+					users.back().userAccounts.push_back(&accounts.back());
+				}
+			}
+		}
 	}
 };
 
@@ -377,6 +429,7 @@ int main (){
 	bool running = true;
 	bool doesBankHave = false;
 	bool doesHaveAccount = false;
+	bank.loadDatas();
 	do{
 		ui.mainMenu();
 		cin >> operation;
@@ -387,6 +440,7 @@ int main (){
 					getline(cin, myName);
 					User newUser(myName);
 					bank.users.push_back((newUser));
+					bank.saveDatas();
 					operation = 0; break;
 				}	
 			case 2: {
@@ -426,6 +480,7 @@ int main (){
 				ui.askAccountType();
 				cin >> operation;
 				emp.createAccount(bank, *costumer, operation, &costumer->accountCounter);
+				bank.saveDatas();
 				ui.printTitle("Created Successfully!");
 				cout << "\n";
 				operation = 0;
@@ -453,6 +508,9 @@ int main (){
 									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
 									Results result = costumer->userAccounts[i]->withdraw(amount);
 									ui.showResult(result);
+									if (result == Results::Success){
+										bank.saveDatas();
+									}
 									amount = 0;
 									break;
 								} 
@@ -460,6 +518,9 @@ int main (){
 									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
 									Results result = costumer->userAccounts[i]->deposit(amount);
 									ui.showResult(result);
+									if (result == Results::Success){
+										bank.saveDatas();
+									}
 									amount = 0;
 									break;
 								}
@@ -476,16 +537,19 @@ int main (){
 											}
 											cin >> operation;
 											for (int j = 0; j < costumer->userAccounts.size(); j++){
-											if (costumer->userAccounts[j]->id == operation){
-											operation = 0;
-											ui.printTitle("Enter Amount");
-											ui.showCurrentBalance(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
-											ui.divider(1);
-											cin >> amount;
-											Results result = bank.Transfer(*costumer->userAccounts[i], *costumer->userAccounts[j], amount);
-											ui.showResult(result);
-											amount = 0;
-											}
+												if (costumer->userAccounts[j]->id == operation){
+												operation = 0;
+												ui.printTitle("Enter Amount");
+												ui.showCurrentBalance(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
+												ui.divider(1);
+												cin >> amount;
+												Results result = bank.Transfer(*costumer->userAccounts[i], *costumer->userAccounts[j], amount);
+												ui.showResult(result);
+												if (result == Results::Success){
+													bank.saveDatas();
+												}
+												amount = 0;
+												}
 											}
 											break;
 										}
@@ -512,6 +576,9 @@ int main (){
 															cin >> amount;
 															Results result = bank.Transfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[h], amount);
 															ui.showResult(result);
+															if (result == Results::Success){
+																bank.saveDatas();
+															}
 															amount = 0;
 															operation = 0;
 															break;
@@ -530,6 +597,9 @@ int main (){
 																case 1: {
 																	Results result = bank.Transfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[0], amount);
 																	ui.showResult(result);
+																	if (result == Results::Success){
+																		bank.saveDatas();
+																	}
 																	amount = 0;
 																	operation = 0;
 																	break;
