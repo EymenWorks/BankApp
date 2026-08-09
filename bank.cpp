@@ -45,6 +45,11 @@ class Transaction{
 	double amount;
 	int date;
 	string type;
+	Transaction (int ID, double Amount, string type){
+		id = ID;
+		amount = Amount;
+		this->type = type;
+	}
 };
 
 class Account{
@@ -125,6 +130,9 @@ class Account{
 		}
 		int getID(){
 			return id;
+		}
+		void setCounter(int value){
+			transactionCounter = value;
 		}
 };
 
@@ -246,6 +254,13 @@ class Bank{
 				int currencyDecision = static_cast<int>(users[i].userAccounts[j]->getCurrency());
 				save_datas << currencyDecision << "\n";
 				save_datas << users[i].userAccounts[j]->balance << "\n";
+				int number_of_transactions = users[i].userAccounts[j]->transactions.size();
+				save_datas << number_of_transactions << "\n";
+				for (int k = 0; k < users[i].userAccounts[j]->transactions.size(); k++){
+					save_datas << users[i].userAccounts[j]->transactions[k].id << "\n";
+					save_datas << users[i].userAccounts[j]->transactions[k].amount << "\n";
+					save_datas << users[i].userAccounts[j]->transactions[k].type << "\n";
+				}
 			}
 		}
 	}
@@ -255,9 +270,13 @@ class Bank{
 			int userID;
 			string userName;
 			int accountNumber;
+			int transactionNumber;
 			int accountID;
+			int transactionID;
 			int accountCurrency;
+			string transactionType;
 			double accountBalance;
+			double transactionAmount;
 			while (load_datas >> userID){
 				load_datas.ignore();
 				getline (load_datas, userName);
@@ -271,8 +290,22 @@ class Bank{
 					Account newAccount(accountID, accountCurrency, accountBalance);
 					accounts.push_back(newAccount);
 					users.back().userAccounts.push_back(&accounts.back());
+					load_datas >> transactionNumber;
+					for (int j = 0; j < transactionNumber; j++){
+						load_datas >> transactionID;
+						load_datas >> transactionAmount;
+						load_datas.ignore();
+						getline(load_datas, transactionType);
+						Transaction newTransaction(transactionID, transactionAmount, transactionType);
+						transactions.push_back(newTransaction);
+						users.back().userAccounts[i]->transactions.push_back(newTransaction);
+					}
+					users.back().userAccounts[i]->setCounter(++transactionID);
 				}
 			}
+		}
+		else {
+			saveDatas();
 		}
 	}
 };

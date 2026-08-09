@@ -17,6 +17,7 @@ This project was developed for practice object oriented programming, class relat
 - Unique IDs for users, accounts and transactions.
 - Terminal-based UI (user interface).
 - Result-based error handling using enums.
+- Save and load data from a file.
 
 ## Concepts Practiced
 
@@ -29,10 +30,10 @@ This project was developed for practice object oriented programming, class relat
 - Seperation of UI and business logic.
 - Transaction tracking systems.
 - Currency conversion logic.
+- File I/O.
 
 ## Future Improvements
 
-- Save and load data from files.
 - Password-protected login system.
 - Loan management system.
 - ATM simulation.
