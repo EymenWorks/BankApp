@@ -18,6 +18,7 @@ This project was developed for practice object oriented programming, class relat
 - Terminal-based UI (user interface).
 - Result-based error handling using enums.
 - Save and load data from a file.
+- Password-protected login system.
 
 ## Concepts Practiced
 
@@ -34,7 +35,6 @@ This project was developed for practice object oriented programming, class relat
 
 ## Future Improvements
 
-- Password-protected login system.
 - Loan management system.
 - ATM simulation.
 - Bank card management.
