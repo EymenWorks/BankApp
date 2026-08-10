@@ -32,7 +32,9 @@ enum class Results{
 	NoOutstandingDebt,
 	InvalidID,
 	Cancelled,
-	NoAccount
+	NoAccount,
+	InvalidPassword,
+	NoUser
 };
 
 class Transaction{
@@ -158,15 +160,18 @@ class User{
 	int accountCounter = 1;
 	static int nextID;
 	int id;
+	string Password;
 	string Name;
-	User (string name){
+	User (string name, string password){
 		Name = name;
 		id = nextID;
+		Password = password;
 		nextID++;
 	}
-	User (int ID, string name){
+	User (int ID, string name, string password){
 		Name = name;
 		id = ID;
+		Password = password;
 		nextID = ++ID;
 	}
 		vector<Account*> userAccounts;
@@ -247,6 +252,7 @@ class Bank{
 		for (int i = 0; i < users.size(); i++){
 			save_datas << users[i].id << "\n";
 			save_datas << users[i].Name << "\n";
+			save_datas << users[i].Password << "\n";
 			int number_of_accounts = users[i].userAccounts.size();
 			save_datas << number_of_accounts << "\n";
 			for (int j = 0; j < users[i].userAccounts.size(); j++){
@@ -277,10 +283,12 @@ class Bank{
 			string transactionType;
 			double accountBalance;
 			double transactionAmount;
+			string myPassword;
 			while (load_datas >> userID){
 				load_datas.ignore();
 				getline (load_datas, userName);
-				User u1 (userID,userName);
+				load_datas >> myPassword;
+				User u1 (userID,userName,myPassword);
 				users.push_back(u1);
 				load_datas >> accountNumber;
 				for (int i = 0; i < accountNumber; i++){
@@ -300,7 +308,11 @@ class Bank{
 						transactions.push_back(newTransaction);
 						users.back().userAccounts[i]->transactions.push_back(newTransaction);
 					}
-					users.back().userAccounts[i]->setCounter(++transactionID);
+					if (transactionNumber > 0){
+						users.back().userAccounts[i]->setCounter(++transactionID);
+					} else {
+						users.back().userAccounts[i]->setCounter(1);
+					}
 				}
 			}
 		}
@@ -327,6 +339,8 @@ class terminalUI {
 		case Results::InvalidID: printTitle("ID not found"); break;
 		case Results::Cancelled: printTitle("Cancelled"); break;
 		case Results::NoAccount: printTitle("Account not found"); break;
+		case Results::InvalidPassword: printTitle("Wrong password"); break;
+		case Results::NoUser: printTitle("User not found"); break;
 		}
 	}
 	void mainMenu (){
@@ -456,12 +470,15 @@ int main (){
 	Bank bank;
 	bank.accounts.reserve(1000);
 	string myName;
+	string myPw;
 	Employee emp;
 	terminalUI ui;
 	User* costumer = nullptr;
 	bool running = true;
 	bool doesBankHave = false;
 	bool doesHaveAccount = false;
+	string password;
+	bool areMatched = false;
 	bank.loadDatas();
 	do{
 		ui.mainMenu();
@@ -471,7 +488,9 @@ int main (){
 					ui.askName();
 					cin.ignore();
 					getline(cin, myName);
-					User newUser(myName);
+					ui.printTitle("Set A Password");
+					cin >> password;
+					User newUser(myName, password); 
 					bank.users.push_back((newUser));
 					bank.saveDatas();
 					operation = 0; break;
@@ -482,21 +501,43 @@ int main (){
 						cout << "Please sign up first!" << "\n";
 						continue;
 					} else {
-						for (int i = 0; i < bank.users.size(); i++){
-							ui.printUsers(bank.users[i].Name, bank.users[i].id);
-						}
-						ui.printTitle("Please enter user id to log in");
+						ui.printTitle("Enter user id");
 						operation = 0;
 						cin >> operation;
+						ui.printTitle("Enter password");
+						cin >> myPw;
 						for (int i = 0; i < bank.users.size(); i++){
-							if (bank.users[i].id == operation){
-								operation = 0;
-								costumer = &bank.users[i];
-								break;
+							if (operation == bank.users[i].id){
+								doesBankHave = true;
 							}
 						}
-						break;
-					}		 
+						if (doesBankHave){
+							for (int i = 0; i < bank.users.size(); i++){
+								if (operation == bank.users[i].id && myPw == bank.users[i].Password){
+									areMatched = true;
+									operation = i;
+									break;
+								}
+								else if (operation == bank.users[i].id && myPw != bank.users[i].Password){
+									areMatched = false;
+								}
+							}
+							if (areMatched){
+								costumer = &bank.users[operation];
+								ui.printTitle("Logged in");
+							}
+							else {
+								ui.showResult(Results::InvalidPassword);
+							}
+						}
+						else {
+							ui.showResult(Results::NoUser);
+						}
+						areMatched = false;
+						doesBankHave = false;
+						operation = 0;
+					}
+					break; 
 				}
 				default : {
 					ui.printTitle("Invalid Option!");
@@ -685,19 +726,41 @@ int main (){
 				break;
 			}
 			case 4 : {
+				ui.printTitle("Enter user id");
+				operation = 0;
+				cin >> operation;
+				ui.printTitle("Enter password");
+				cin >> myPw;
 				for (int i = 0; i < bank.users.size(); i++){
-							ui.printUsers(bank.users[i].Name, bank.users[i].id);
+					if (operation == bank.users[i].id){
+						doesBankHave = true;
+					}
+				}
+				if (doesBankHave){
+					for (int i = 0; i < bank.users.size(); i++){
+						if (operation == bank.users[i].id && myPw == bank.users[i].Password){
+							areMatched = true;
+							operation = i;
+							break;
 						}
-						ui.printTitle("Please enter user id to log in");
-						operation = 0;
-						cin >> operation;
-						for (int i = 0; i < bank.users.size(); i++){
-							if (bank.users[i].id == operation){
-								operation = 0;
-								costumer = &bank.users[i];
-								break;
-							}
+						else if (operation == bank.users[i].id && myPw != bank.users[i].Password){
+							areMatched = false;
 						}
+					}
+					if (areMatched){
+						costumer = &bank.users[operation];
+						ui.printTitle("Logged in");
+					}
+					else {
+						ui.showResult(Results::InvalidPassword);
+					}
+				}
+				else {
+					ui.showResult(Results::NoUser);
+				}
+				areMatched = false;
+				doesBankHave = false;
+				operation = 0;
 				break;
 			}
 			case 5: {
