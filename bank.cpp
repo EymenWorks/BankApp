@@ -4,15 +4,16 @@
 #include <iomanip>
 #include <map>
 #include <fstream>
+#include <chrono>
 
 using namespace std;
 
 enum class Results{
-	Success,
+	Success, //
 	AccountFrozen,
-	InvalidAmount,
-	InsufficientFunds,
-	AccountClosed,
+	InvalidAmount, //
+	InsufficientFunds, //
+	AccountClosed, 
 	DailyLimitExceed,
 	TransactionLimitExceed,
 	CurrencyMismatch,
@@ -30,11 +31,11 @@ enum class Results{
 	LoanNotApproved,
 	InstallmentAlreadyPaid,
 	NoOutstandingDebt,
-	InvalidID,
-	Cancelled,
-	NoAccount,
-	InvalidPassword,
-	NoUser
+	InvalidID, //
+	Cancelled, //
+	NoAccount, //
+	InvalidPassword, //
+	NoUser //
 };
 
 class Transaction{
@@ -146,19 +147,71 @@ class BankCard{
 	void block();
 	void activate();
 };
+enum class Status {
+	Pending,
+	Active,
+	PaidOff,
+	Defaulted,
+	Rejected
+};
+
+class User;
+class Bank;
 
 class Loan{
+	public:
+	int id = 1;
+	double max_amount;
+	double principalAmount;
 	double interestRate;
 	double remainingDebt;
+	double totalDebt;
+	int totalInstallments;
+	int	remainingInstallments;
+	Status status;
 	double monthlyPayment;
+	int nextPayment;
 	void payInstallment();
-	double calculateInterest();
+	double calculateInterest(double principalAmount, int creditScore){
+		if (300 < creditScore && creditScore < 450){
+			return principalAmount / 5; // 20%
+		} else if (450 <= creditScore && creditScore < 600){
+			return (principalAmount / 20) * 3; // 15%
+		} else if (600 <= creditScore && creditScore < 750){
+			return principalAmount / 10; // 10%
+		} else if (750 <= creditScore && creditScore <= 850){
+			return principalAmount / 12.5; // 8%
+		}
+	}
+	double calculateMonthlyPayment(double remainingDebt, int time){
+		return remainingDebt / time;
+	}
+	double calculateLoan(int creditScore){
+		if (creditScore > 850){
+			creditScore = 850;
+		}
+		else if (300 < creditScore && creditScore < 450){
+			return 10000; //USD
+		}
+		else if (450 <= creditScore && creditScore < 700){
+			return 20000; //USD
+		}
+		else if (700 <= creditScore && creditScore <= 850){
+			return 35000; //USD
+		}
+	}
+	bool isPaidOff();
+	Loan (int* loanID){
+		id = *loanID;
+		(*loanID)++;
+	}
 };
 
 class User{
 	public:
 	int accountCounter = 1;
 	static int nextID;
+	int nextLoanID = 1;
 	int id;
 	string Password;
 	string Name;
@@ -177,16 +230,89 @@ class User{
 		vector<Account*> userAccounts;
 		vector<BankCard> userCards;
 		vector<Loan> userLoans;
-		double creditScore;
+		int creditScore = 650;
 };
 
 int User::nextID = 1;
 
-class Bank;
-
 class Employee{
 	public:
-	void approveLoan();
+	int operation = 0;
+	int input;
+	void approve (User& currentUser, Bank& bank, double requestedAmount, Loan loan, int time);
+	void evaluateLoan(User& user, Bank& bank, double requestedAmount){
+		Loan loan(&user.nextLoanID);
+		if (300 >= user.creditScore){
+			loan.status = Status::Rejected;
+			cout << "Failed" << "\n";
+		}
+		else {
+			loan.max_amount = loan.calculateLoan(user.creditScore);
+		}
+		if (requestedAmount > loan.max_amount){
+			cout << "You can take " << loan.max_amount << " USD." << "\n";
+		} else {
+			cout << "1: Twelve Months" << "\n";
+			cout << "2: Nine Months" << "\n";
+			cout << "3: Six Months" << "\n";
+			cout << "4: Three Months" << "\n";
+			cin >> operation;
+			switch (operation){
+				case 1: {
+					if (24000 <= requestedAmount){
+						cout << "Sure? 1:Yes 2:No" << "\n";
+						cin >> input;
+						switch (input){
+							case 1: approve(user, bank, requestedAmount, loan, 12); break;
+							case 2: cout << "Cancelled" << "\n"; break;
+						}
+					} else {
+						cout << "You need take a loan which value is at least 24.000 USD" << "\n";
+					}
+					break;
+				}
+				case 2: {
+					if (13500 <= requestedAmount){
+						cout << "Sure? 1:Yes 2:No" << "\n";
+						cin >> input;
+						switch (input){
+							case 1: approve(user, bank, requestedAmount, loan, 9); break;
+							case 2: cout << "Cancelled" << "\n"; break;
+						}
+					} else {
+						cout << "You need take a loan which value is at least 13.500 USD" << "\n";
+					}
+					break;
+				}
+				case 3: {
+					if (6000 <= requestedAmount){
+						cout << "Sure? 1:Yes 2:No" << "\n";
+						cin >> input;
+						switch (input){
+							case 1: approve(user, bank, requestedAmount, loan, 6); break;
+							case 2: cout << "Cancelled" << "\n"; break;
+						}
+					} else {
+						cout << "You need take a loan which value is at least 6.000 USD" << "\n";
+					}
+					break;
+				}
+				case 4: {
+					cout << "Sure? 1:Yes 2:No" << "\n";
+					cin >> input;
+					switch (input){
+						case 1: approve(user, bank, requestedAmount, loan, 3); break;
+						case 2: cout << "Cancelled" << "\n"; break;
+					}
+					break;
+				}
+				default : {
+					cout << "Invalid Option!" << "\n";
+					break;
+				}
+			}
+		}
+	}
 	void createAccount(Bank& bank,User& user, int i, int* nextID);
 	void closeAccount();
 	void createCard();
@@ -220,6 +346,7 @@ class Bank{
 	vector<Employee> employees;
 	vector<Transaction> transactions;
 	vector<Account> accounts;
+	vector<Loan> loans;
 	Results Transfer(Account& from,Account& to, double amount){
 		if (from.id == to.id) return Results::SameAccountTransfer;
 		else {
@@ -328,6 +455,42 @@ void Employee::createAccount(Bank& bank, User& user, int i, int* nextID){
 	user.userAccounts.push_back(&bank.accounts.back());
 }
 
+void Employee::approve(User& currentUser, Bank& bank, double requestedAmount, Loan loan, int time){
+	int myAccount;
+	bool doesExist = false;
+	Transaction myTransaction(&currentUser.nextLoanID);
+	for (int i = 0; i < currentUser.userAccounts.size(); i++){
+		if (currentUser.userAccounts[i]->getCurrency() == Account::Currency::USD){
+			doesExist = true;
+			myAccount = i;
+			break;
+		}
+	}
+	if (doesExist){
+		currentUser.userAccounts[myAccount]->adjustBalance(requestedAmount);
+		myTransaction.amount = requestedAmount;
+		myTransaction.type = "Loan";
+		currentUser.userAccounts[myAccount]->transactions.push_back(myTransaction);
+		bank.transactions.push_back(myTransaction);
+		cout << "You just took a loan" << "\n";
+	} else {
+		loan.principalAmount = bank.convertCurrency(Account::Currency::USD, currentUser.userAccounts[0]->getCurrency(), requestedAmount);
+		currentUser.userAccounts[0]->adjustBalance(loan.principalAmount);
+		myTransaction.amount = loan.principalAmount;
+		myTransaction.type = "Loan";
+		currentUser.userAccounts[0]->transactions.push_back(myTransaction);
+		bank.transactions.push_back(myTransaction);
+		cout << "You just took a loan" << "\n";
+		}
+		loan.interestRate = loan.calculateInterest(requestedAmount, currentUser.creditScore);
+		loan.status = Status::Active;
+		loan.totalDebt = loan.interestRate + requestedAmount;
+		loan.monthlyPayment = loan.calculateMonthlyPayment(loan.totalDebt, time);
+		loan.totalInstallments = time;
+		bank.loans.push_back(loan);
+		currentUser.userLoans.push_back(loan);
+}
+
 class terminalUI {
 	public:
 	void showResult (Results result){
@@ -399,8 +562,10 @@ class terminalUI {
 		cout << "|" << " 1: Create an account" << right << setw(20) << "|" << "\n";
 		cout << "|" << " 2: Use your account" << right << setw(21) << "|" << "\n";
 		cout << "|" << " 3: Show transaction log" << right << setw(17) << "|" << "\n";
-		cout << "|" << " 4: Change user" << right << setw(26) << "|" << "\n";
-		cout << "|" << " 5: Exit" << right << setw(33) << "|" << "\n";
+		cout << "|" << " 4: Show loans" << right << setw(27) << "|" << "\n";
+		cout << "|" << " 5: Change user" << right << setw(26) << "|" << "\n";
+		cout << "|" << " 6: Take a loan" << right << setw(26) << "|" << "\n";
+		cout << "|" << " 7: Exit" << right << setw(33) << "|" << "\n";
 		divider(1);
 	}
 	void askAccountType(){
@@ -444,6 +609,42 @@ class terminalUI {
 		cout << "|" << " ID: " << id  << right << setw(36-s.length()) << "|" << "\n";
 		cout << "|" << " Type: " << type  << right << setw(34-type.length()) << "|" << "\n";
 		cout << "|" << " Amount: " << amount << " " << currencyType << right << setw(38-total_length) << "|" << "\n";
+		divider(1);
+	}
+	void showLoans(int id, Status status, double principalAmount, double totalDebt, double interestRate, int totalInstallments, double monthlyPayment, double remainingDebt, int remainingInstallments){ // int nextPayment){
+		string myStr = to_string(totalInstallments);
+		string myStr2 = to_string(remainingInstallments);
+		// string myStr3 = to_string(nextPayment);
+		string string1 = to_string(remainingDebt);
+		string s1 = to_string(monthlyPayment);
+		string my_string = to_string(totalDebt);
+		string s = to_string(id);
+		string str = to_string(interestRate);
+		int myStatus = static_cast<int>(status);
+		string currentStatus;
+		switch (myStatus){
+			case 1: currentStatus = "Pending"; break;
+			case 2: currentStatus = "Active"; break;
+			case 3: currentStatus = "Paid Off"; break;
+			case 4: currentStatus = "Defaulted"; break;
+			case 5: currentStatus = "Rejected"; break;
+		}
+		printTitle("LOAN");
+		cout << "|" << " ID: " << id  << right << setw(36-s.length()) << "|" << "\n";
+		cout << "|" << " Status: " << currentStatus  << right << setw(32-currentStatus.length()) << "|" << "\n";
+		cout << "|" << " Principal: " << principalAmount << " USD" << right << setw(32) << "|" << "\n";
+		cout << "|" << " Interest Rate: " << interestRate << "%" << right << setw(30-str.length()) << "|" << "\n";
+		cout << "|" << " Total Payment: " << totalDebt << " USD" << right << setw(21-my_string.length()) << "|" << "\n";
+		divider(1);
+		cout << "|" << " Installments: " << time << " Months" << right << setw(19-myStr.length()) << "|" << "\n";
+		cout << "|" << " Monthly Payment: " << monthlyPayment << " USD" << right << setw(19-s1.length()) << "|" << "\n";
+		cout << "|" << " Remaining Debt: " << remainingDebt << " USD" << right << setw(21-string1.length()) << "|" << "\n";
+		cout << "|" << " Remaining Installments: " << remainingInstallments << " Months" << right << setw(9-myStr2.length()) << "|" << "\n";
+		cout << "|" << " Next Payment: " << right << setw(26-myStr2.length()) << "|" << "\n";
+		// cout << "|" << " Next Payment: " << nextPayment << " Days Later" << right << setw(15-myStr3.length()) << "|" << "\n";
+		divider(1);
+		cout << "|" << " 1: Pay Installment" << right << setw(22) << "|" << "\n";
+		cout << "|" << " 2: Back" << right << setw(33) << "|" << "\n";
 		divider(1);
 	}
 	void askTransfer(){
@@ -553,6 +754,10 @@ int main (){
 				operation = 0;
 				ui.askAccountType();
 				cin >> operation;
+				if (operation < 1 || operation > 4){
+					ui.printTitle("Invalid Option!");
+					continue;
+				}
 				emp.createAccount(bank, *costumer, operation, &costumer->accountCounter);
 				bank.saveDatas();
 				ui.printTitle("Created Successfully!");
@@ -726,6 +931,16 @@ int main (){
 				break;
 			}
 			case 4 : {
+				if (costumer->userLoans.size() == 0){
+					cout << "You do not have any loans" << "\n";
+				} else {
+					for (int i = 0; i < costumer->userLoans.size(); i++){
+						ui.showLoans(costumer->userLoans[i].id, costumer->userLoans[i].status, costumer->userLoans[i].principalAmount, costumer->userLoans[i].totalDebt, costumer->userLoans[i].interestRate, costumer->userLoans[i].totalInstallments, costumer->userLoans[i].monthlyPayment, costumer->userLoans[i].remainingDebt, costumer->userLoans[i].remainingInstallments); // costumer->userLoans[i].nextPayment);
+					}
+				}
+				break;
+			}
+			case 5 : {
 				ui.printTitle("Enter user id");
 				operation = 0;
 				cin >> operation;
@@ -763,7 +978,21 @@ int main (){
 				operation = 0;
 				break;
 			}
-			case 5: {
+			case 6: {
+				if (costumer->userAccounts.size() == 0){
+					cout << "Create an account first" << "\n";
+				}
+				else {
+					operation = 0;
+					ui.printTitle("LOAN");
+					cout << "How much dollars do you want to take a loan" << "\n";
+					cin >> amount;
+					emp.evaluateLoan(*costumer, bank, amount);
+				}
+				bank.saveDatas();
+				continue;
+			}
+			case 7: {
 				running = false;
 				break;
 			}
@@ -772,6 +1001,6 @@ int main (){
 				break;
 			}
 		}
-	} while (running);
+	} while (running); 
 	return 0;
 }
