@@ -166,8 +166,8 @@ class Loan{
 	double interestRate;
 	double remainingDebt;
 	double totalDebt;
-	int totalInstallments;
 	int	remainingInstallments;
+	int	time;
 	Status status;
 	double monthlyPayment;
 	int nextPayment;
@@ -205,6 +205,9 @@ class Loan{
 		id = *loanID;
 		(*loanID)++;
 	}
+	Loan (int loanID){
+		id = loanID;
+	}
 };
 
 class User{
@@ -213,6 +216,7 @@ class User{
 	static int nextID;
 	int nextLoanID = 1;
 	int id;
+	int creditScore = 650;
 	string Password;
 	string Name;
 	User (string name, string password){
@@ -221,16 +225,16 @@ class User{
 		Password = password;
 		nextID++;
 	}
-	User (int ID, string name, string password){
+	User (int ID, string name, string password, int creditScore){
 		Name = name;
 		id = ID;
 		Password = password;
+		this->creditScore = creditScore;
 		nextID = ++ID;
 	}
 		vector<Account*> userAccounts;
 		vector<BankCard> userCards;
 		vector<Loan> userLoans;
-		int creditScore = 650;
 };
 
 int User::nextID = 1;
@@ -380,6 +384,21 @@ class Bank{
 			save_datas << users[i].id << "\n";
 			save_datas << users[i].Name << "\n";
 			save_datas << users[i].Password << "\n";
+			save_datas << users[i].creditScore << "\n";
+			int number_of_loans = users[i].userLoans.size();
+			save_datas << number_of_loans << "\n";
+			for (int loanCount = 0; loanCount < users[i].userLoans.size(); loanCount++){
+				save_datas << users[i].userLoans[loanCount].id << "\n";
+				int convertStatus = static_cast<int>(users[i].userLoans[loanCount].status);
+				save_datas << convertStatus << "\n";
+				save_datas << users[i].userLoans[loanCount].principalAmount << "\n";
+				save_datas << users[i].userLoans[loanCount].interestRate << "\n";
+				save_datas << users[i].userLoans[loanCount].totalDebt << "\n";
+				save_datas << users[i].userLoans[loanCount].time << "\n";
+				save_datas << users[i].userLoans[loanCount].monthlyPayment << "\n";
+				save_datas << users[i].userLoans[loanCount].remainingDebt << "\n";
+				save_datas << users[i].userLoans[loanCount].remainingInstallments << "\n";
+			}
 			int number_of_accounts = users[i].userAccounts.size();
 			save_datas << number_of_accounts << "\n";
 			for (int j = 0; j < users[i].userAccounts.size(); j++){
@@ -403,10 +422,13 @@ class Bank{
 			int userID;
 			string userName;
 			int accountNumber;
+			int	loanNumber;
 			int transactionNumber;
 			int accountID;
 			int transactionID;
+			int loanID;
 			int accountCurrency;
+			int creditScore;
 			string transactionType;
 			double accountBalance;
 			double transactionAmount;
@@ -415,8 +437,26 @@ class Bank{
 				load_datas.ignore();
 				getline (load_datas, userName);
 				load_datas >> myPassword;
-				User u1 (userID,userName,myPassword);
+				load_datas >> creditScore;
+				User u1 (userID,userName,myPassword, creditScore);
 				users.push_back(u1);
+				load_datas >> loanNumber;
+				for (int i = 0; i < loanNumber; i++){
+					load_datas >> loanID;
+					Loan newLoan(loanID);
+					int convertStatus; 
+					load_datas >> convertStatus;
+					newLoan.status = static_cast<Status>(convertStatus);
+					load_datas >> newLoan.principalAmount;
+					load_datas >> newLoan.interestRate;
+					load_datas >> newLoan.totalDebt;
+					load_datas >> newLoan.time;
+					load_datas >> newLoan.monthlyPayment;
+					load_datas >> newLoan.remainingDebt;
+					load_datas >> newLoan.remainingInstallments;
+					users.back().userLoans.push_back(newLoan);
+					loans.push_back(newLoan);
+				}
 				load_datas >> accountNumber;
 				for (int i = 0; i < accountNumber; i++){
 					load_datas >> accountID;
@@ -458,7 +498,6 @@ void Employee::createAccount(Bank& bank, User& user, int i, int* nextID){
 void Employee::approve(User& currentUser, Bank& bank, double requestedAmount, Loan loan, int time){
 	int myAccount;
 	bool doesExist = false;
-	Transaction myTransaction(&currentUser.nextLoanID);
 	for (int i = 0; i < currentUser.userAccounts.size(); i++){
 		if (currentUser.userAccounts[i]->getCurrency() == Account::Currency::USD){
 			doesExist = true;
@@ -467,6 +506,7 @@ void Employee::approve(User& currentUser, Bank& bank, double requestedAmount, Lo
 		}
 	}
 	if (doesExist){
+		Transaction myTransaction(&currentUser.userAccounts[myAccount]->transactionCounter);
 		currentUser.userAccounts[myAccount]->adjustBalance(requestedAmount);
 		myTransaction.amount = requestedAmount;
 		myTransaction.type = "Loan";
@@ -474,6 +514,7 @@ void Employee::approve(User& currentUser, Bank& bank, double requestedAmount, Lo
 		bank.transactions.push_back(myTransaction);
 		cout << "You just took a loan" << "\n";
 	} else {
+		Transaction myTransaction(&currentUser.userAccounts[0]->transactionCounter);
 		loan.principalAmount = bank.convertCurrency(Account::Currency::USD, currentUser.userAccounts[0]->getCurrency(), requestedAmount);
 		currentUser.userAccounts[0]->adjustBalance(loan.principalAmount);
 		myTransaction.amount = loan.principalAmount;
@@ -486,7 +527,7 @@ void Employee::approve(User& currentUser, Bank& bank, double requestedAmount, Lo
 		loan.status = Status::Active;
 		loan.totalDebt = loan.interestRate + requestedAmount;
 		loan.monthlyPayment = loan.calculateMonthlyPayment(loan.totalDebt, time);
-		loan.totalInstallments = time;
+		loan.time = time;
 		bank.loans.push_back(loan);
 		currentUser.userLoans.push_back(loan);
 }
@@ -935,7 +976,7 @@ int main (){
 					cout << "You do not have any loans" << "\n";
 				} else {
 					for (int i = 0; i < costumer->userLoans.size(); i++){
-						ui.showLoans(costumer->userLoans[i].id, costumer->userLoans[i].status, costumer->userLoans[i].principalAmount, costumer->userLoans[i].totalDebt, costumer->userLoans[i].interestRate, costumer->userLoans[i].totalInstallments, costumer->userLoans[i].monthlyPayment, costumer->userLoans[i].remainingDebt, costumer->userLoans[i].remainingInstallments); // costumer->userLoans[i].nextPayment);
+						ui.showLoans(costumer->userLoans[i].id, costumer->userLoans[i].status, costumer->userLoans[i].principalAmount, costumer->userLoans[i].totalDebt, costumer->userLoans[i].interestRate, costumer->userLoans[i].time, costumer->userLoans[i].monthlyPayment, costumer->userLoans[i].remainingDebt, costumer->userLoans[i].remainingInstallments); // costumer->userLoans[i].nextPayment);
 					}
 				}
 				break;
