@@ -5,6 +5,7 @@
 #include <map>
 #include <fstream>
 #include <chrono>
+#include <thread>
 
 using namespace std;
 
@@ -148,7 +149,7 @@ class BankCard{
 	void activate();
 };
 enum class Status {
-	Pending,
+	Pending = 1,
 	Active,
 	PaidOff,
 	Defaulted,
@@ -161,6 +162,7 @@ class Bank;
 class Loan{
 	public:
 	int id = 1;
+	int paidMonths = 0;
 	double max_amount;
 	double principalAmount;
 	double interestRate;
@@ -171,26 +173,27 @@ class Loan{
 	Status status;
 	double monthlyPayment;
 	int nextPayment;
-	void payInstallment();
+	void payInstallment(User& user, Bank& bank);
 	double calculateInterest(double principalAmount, int creditScore){
 		if (300 < creditScore && creditScore < 450){
-			return principalAmount / 5; // 20%
+			return 20;
 		} else if (450 <= creditScore && creditScore < 600){
-			return (principalAmount / 20) * 3; // 15%
+			return 15;
 		} else if (600 <= creditScore && creditScore < 750){
-			return principalAmount / 10; // 10%
+			return 10;
 		} else if (750 <= creditScore && creditScore <= 850){
-			return principalAmount / 12.5; // 8%
+			return 8;
 		}
 	}
-	double calculateMonthlyPayment(double remainingDebt, int time){
-		return remainingDebt / time;
+	double calculateMonthlyPayment(double totalDebt, int time){
+		return totalDebt / time;
 	}
 	double calculateLoan(int creditScore){
 		if (creditScore > 850){
 			creditScore = 850;
 		}
-		else if (300 < creditScore && creditScore < 450){
+		
+		if (300 < creditScore && creditScore < 450){
 			return 10000; //USD
 		}
 		else if (450 <= creditScore && creditScore < 700){
@@ -199,14 +202,21 @@ class Loan{
 		else if (700 <= creditScore && creditScore <= 850){
 			return 35000; //USD
 		}
+		return 0;
 	}
-	bool isPaidOff();
 	Loan (int* loanID){
 		id = *loanID;
 		(*loanID)++;
 	}
 	Loan (int loanID){
 		id = loanID;
+	}
+	void calculateRemainings(){
+		remainingInstallments = time - paidMonths;
+		remainingDebt = remainingInstallments * monthlyPayment;
+	}
+	void setStatus(Status status){
+		this->status = status;
 	}
 };
 
@@ -234,7 +244,7 @@ class User{
 	}
 		vector<Account*> userAccounts;
 		vector<BankCard> userCards;
-		vector<Loan> userLoans;
+		vector<Loan*> userLoans;
 };
 
 int User::nextID = 1;
@@ -243,12 +253,13 @@ class Employee{
 	public:
 	int operation = 0;
 	int input;
-	void approve (User& currentUser, Bank& bank, double requestedAmount, Loan loan, int time);
+	void approveLoan (User& currentUser, Bank& bank, double requestedAmount, Loan loan, int Time);
 	void evaluateLoan(User& user, Bank& bank, double requestedAmount){
 		Loan loan(&user.nextLoanID);
 		if (300 >= user.creditScore){
 			loan.status = Status::Rejected;
 			cout << "Failed" << "\n";
+			return;
 		}
 		else {
 			loan.max_amount = loan.calculateLoan(user.creditScore);
@@ -267,7 +278,7 @@ class Employee{
 						cout << "Sure? 1:Yes 2:No" << "\n";
 						cin >> input;
 						switch (input){
-							case 1: approve(user, bank, requestedAmount, loan, 12); break;
+							case 1: approveLoan(user, bank, requestedAmount, loan, 12); break;
 							case 2: cout << "Cancelled" << "\n"; break;
 						}
 					} else {
@@ -280,7 +291,7 @@ class Employee{
 						cout << "Sure? 1:Yes 2:No" << "\n";
 						cin >> input;
 						switch (input){
-							case 1: approve(user, bank, requestedAmount, loan, 9); break;
+							case 1: approveLoan(user, bank, requestedAmount, loan, 9); break;
 							case 2: cout << "Cancelled" << "\n"; break;
 						}
 					} else {
@@ -293,7 +304,7 @@ class Employee{
 						cout << "Sure? 1:Yes 2:No" << "\n";
 						cin >> input;
 						switch (input){
-							case 1: approve(user, bank, requestedAmount, loan, 6); break;
+							case 1: approveLoan(user, bank, requestedAmount, loan, 6); break;
 							case 2: cout << "Cancelled" << "\n"; break;
 						}
 					} else {
@@ -305,7 +316,7 @@ class Employee{
 					cout << "Sure? 1:Yes 2:No" << "\n";
 					cin >> input;
 					switch (input){
-						case 1: approve(user, bank, requestedAmount, loan, 3); break;
+						case 1: approveLoan(user, bank, requestedAmount, loan, 3); break;
 						case 2: cout << "Cancelled" << "\n"; break;
 					}
 					break;
@@ -332,6 +343,7 @@ class ATM{
 };
 
 class Bank{
+	int currentMonth = 1;
 	map <Account::Currency, double> exchange;
 	public:
 		Bank(){
@@ -351,6 +363,30 @@ class Bank{
 	vector<Transaction> transactions;
 	vector<Account> accounts;
 	vector<Loan> loans;
+	void nextMonth(){
+		currentMonth++;
+		for (int i = 0; i < users.size(); i++){
+			if (users[i].userLoans.size() == 0){
+				continue;
+			} else {
+				for (int j = 0; j < users[i].userLoans.size(); j++){
+					if (users[i].userLoans[j]->status == Status::Active){
+						users[i].userLoans[j]->payInstallment(users[i], *this);
+					} else {
+						continue;
+					}
+				}
+			}
+		}
+	}
+	const std::chrono::minutes MONTH_DURATION = std::chrono::minutes(2);
+	void timeSystem (){
+		while(true){
+			this_thread::sleep_for(MONTH_DURATION);
+			cout << "One month has been passed!" << "\n";
+			nextMonth();
+		}
+	}
 	Results Transfer(Account& from,Account& to, double amount){
 		if (from.id == to.id) return Results::SameAccountTransfer;
 		else {
@@ -388,16 +424,17 @@ class Bank{
 			int number_of_loans = users[i].userLoans.size();
 			save_datas << number_of_loans << "\n";
 			for (int loanCount = 0; loanCount < users[i].userLoans.size(); loanCount++){
-				save_datas << users[i].userLoans[loanCount].id << "\n";
-				int convertStatus = static_cast<int>(users[i].userLoans[loanCount].status);
+				save_datas << users[i].userLoans[loanCount]->id << "\n";
+				int convertStatus = static_cast<int>(users[i].userLoans[loanCount]->status);
 				save_datas << convertStatus << "\n";
-				save_datas << users[i].userLoans[loanCount].principalAmount << "\n";
-				save_datas << users[i].userLoans[loanCount].interestRate << "\n";
-				save_datas << users[i].userLoans[loanCount].totalDebt << "\n";
-				save_datas << users[i].userLoans[loanCount].time << "\n";
-				save_datas << users[i].userLoans[loanCount].monthlyPayment << "\n";
-				save_datas << users[i].userLoans[loanCount].remainingDebt << "\n";
-				save_datas << users[i].userLoans[loanCount].remainingInstallments << "\n";
+				save_datas << users[i].userLoans[loanCount]->principalAmount << "\n";
+				save_datas << users[i].userLoans[loanCount]->interestRate << "\n";
+				save_datas << users[i].userLoans[loanCount]->totalDebt << "\n";
+				save_datas << users[i].userLoans[loanCount]->time << "\n";
+				save_datas << users[i].userLoans[loanCount]->monthlyPayment << "\n";
+				save_datas << users[i].userLoans[loanCount]->remainingDebt << "\n";
+				save_datas << users[i].userLoans[loanCount]->remainingInstallments << "\n";
+				save_datas << users[i].userLoans[loanCount]->paidMonths << "\n";
 			}
 			int number_of_accounts = users[i].userAccounts.size();
 			save_datas << number_of_accounts << "\n";
@@ -454,8 +491,9 @@ class Bank{
 					load_datas >> newLoan.monthlyPayment;
 					load_datas >> newLoan.remainingDebt;
 					load_datas >> newLoan.remainingInstallments;
-					users.back().userLoans.push_back(newLoan);
+					load_datas >> newLoan.paidMonths;
 					loans.push_back(newLoan);
+					users.back().userLoans.push_back(&loans.back());
 				}
 				load_datas >> accountNumber;
 				for (int i = 0; i < accountNumber; i++){
@@ -495,7 +533,7 @@ void Employee::createAccount(Bank& bank, User& user, int i, int* nextID){
 	user.userAccounts.push_back(&bank.accounts.back());
 }
 
-void Employee::approve(User& currentUser, Bank& bank, double requestedAmount, Loan loan, int time){
+void Employee::approveLoan(User& currentUser, Bank& bank, double requestedAmount, Loan loan, int Time){
 	int myAccount;
 	bool doesExist = false;
 	for (int i = 0; i < currentUser.userAccounts.size(); i++){
@@ -523,13 +561,61 @@ void Employee::approve(User& currentUser, Bank& bank, double requestedAmount, Lo
 		bank.transactions.push_back(myTransaction);
 		cout << "You just took a loan" << "\n";
 		}
+		loan.principalAmount = requestedAmount;
 		loan.interestRate = loan.calculateInterest(requestedAmount, currentUser.creditScore);
 		loan.status = Status::Active;
-		loan.totalDebt = loan.interestRate + requestedAmount;
-		loan.monthlyPayment = loan.calculateMonthlyPayment(loan.totalDebt, time);
-		loan.time = time;
+		loan.totalDebt = ((requestedAmount/100) * loan.interestRate) + requestedAmount;
+		loan.monthlyPayment = loan.calculateMonthlyPayment(loan.totalDebt, Time);
+		loan.time = Time;
+		loan.calculateRemainings();
 		bank.loans.push_back(loan);
-		currentUser.userLoans.push_back(loan);
+		currentUser.userLoans.push_back(&bank.loans.back());
+}
+
+void Loan::payInstallment(User& user, Bank& bank){
+	if (status != Status::Active) return;
+	bool USDAccountExist = false;
+	int Account_USD_Number;
+	for (int j = 0; j < user.userAccounts.size(); j++){
+		if (user.userAccounts[j]->getCurrency() == Account::Currency::USD){
+			USDAccountExist = true;
+			Account_USD_Number = j;
+			break;
+		}
+	}
+	if (USDAccountExist) {
+		if (user.userAccounts[Account_USD_Number]->getBalance() < monthlyPayment){
+			setStatus(Status::Defaulted);
+			user.creditScore -= 50;
+		}
+		else {
+			user.userAccounts[Account_USD_Number]->adjustBalance(-monthlyPayment);
+			paidMonths++;
+			if (paidMonths == time){
+				user.creditScore += 10;
+				setStatus(Status::PaidOff);
+				calculateRemainings();
+			} else {
+				calculateRemainings();
+			}
+		}
+	} else {
+		double convertedMonthlyPayment = bank.convertCurrency(Account::Currency::USD, user.userAccounts[0]->getCurrency(), monthlyPayment);
+		if (user.userAccounts[0]->getBalance() < convertedMonthlyPayment){
+			setStatus(Status::Defaulted);
+			user.creditScore -= 50;
+		} else {
+			user.userAccounts[0]->adjustBalance(-convertedMonthlyPayment);
+			paidMonths++;
+			if (paidMonths == time){
+				user.creditScore += 10;
+				setStatus (Status::PaidOff);
+				calculateRemainings();
+			} else {
+				calculateRemainings();
+			}
+		}
+	}
 }
 
 class terminalUI {
@@ -677,7 +763,7 @@ class terminalUI {
 		cout << "|" << " Interest Rate: " << interestRate << "%" << right << setw(30-str.length()) << "|" << "\n";
 		cout << "|" << " Total Payment: " << totalDebt << " USD" << right << setw(21-my_string.length()) << "|" << "\n";
 		divider(1);
-		cout << "|" << " Installments: " << time << " Months" << right << setw(19-myStr.length()) << "|" << "\n";
+		cout << "|" << " Installments: " << totalInstallments << " Months" << right << setw(19-myStr.length()) << "|" << "\n";
 		cout << "|" << " Monthly Payment: " << monthlyPayment << " USD" << right << setw(19-s1.length()) << "|" << "\n";
 		cout << "|" << " Remaining Debt: " << remainingDebt << " USD" << right << setw(21-string1.length()) << "|" << "\n";
 		cout << "|" << " Remaining Installments: " << remainingInstallments << " Months" << right << setw(9-myStr2.length()) << "|" << "\n";
@@ -711,6 +797,8 @@ int main (){
 	int operation=0;
 	Bank bank;
 	bank.accounts.reserve(1000);
+	bank.loans.reserve(1000);
+	thread timeThread(&Bank::timeSystem, &bank);
 	string myName;
 	string myPw;
 	Employee emp;
@@ -787,6 +875,7 @@ int main (){
 				}
 		}
 	}while (costumer == nullptr);
+	timeThread.detach();
 	do {
 		ui.askTransaction();
 		cin >> operation;
@@ -976,7 +1065,7 @@ int main (){
 					cout << "You do not have any loans" << "\n";
 				} else {
 					for (int i = 0; i < costumer->userLoans.size(); i++){
-						ui.showLoans(costumer->userLoans[i].id, costumer->userLoans[i].status, costumer->userLoans[i].principalAmount, costumer->userLoans[i].totalDebt, costumer->userLoans[i].interestRate, costumer->userLoans[i].time, costumer->userLoans[i].monthlyPayment, costumer->userLoans[i].remainingDebt, costumer->userLoans[i].remainingInstallments); // costumer->userLoans[i].nextPayment);
+						ui.showLoans(costumer->userLoans[i]->id, costumer->userLoans[i]->status, costumer->userLoans[i]->principalAmount, costumer->userLoans[i]->totalDebt, costumer->userLoans[i]->interestRate, costumer->userLoans[i]->time, costumer->userLoans[i]->monthlyPayment, costumer->userLoans[i]->remainingDebt, costumer->userLoans[i]->remainingInstallments); // costumer->userLoans[i].nextPayment);
 					}
 				}
 				break;
