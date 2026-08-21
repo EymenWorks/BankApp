@@ -1,7 +1,9 @@
 #include "Classes/Bank/Bank.h"
 #include "Classes/User/User.h"
+#include "Classes/Date/Date.h"
 #include "Classes/Employee/Employee.h"
 #include "Classes/TerminalUI/TerminalUI.h"
+#include "Classes/BankCard/BankCard.h"
 
 using namespace std;
 
@@ -10,9 +12,13 @@ int main (){
 	double amount=0;
 	int operation=0;
 	Bank bank;
+	Date date;
 	bank.accounts.reserve(1000);
 	bank.loans.reserve(1000);
-	thread timeThread(&Bank::timeSystem, &bank);
+	date.something = [&bank] (Date& date) {
+		bank.payLoans(date);
+	};
+	thread timeThread(&Date::timeSystem, &date);
 	string myName;
 	string myPw;
 	Employee emp;
@@ -91,6 +97,7 @@ int main (){
 	}while (costumer == nullptr);
 	timeThread.detach();
 	do {
+		cout << date.getDate() << "\n";
 		ui.askTransaction();
 		cin >> operation;
 		switch (operation){
@@ -279,12 +286,30 @@ int main (){
 					cout << "You do not have any loans" << "\n";
 				} else {
 					for (int i = 0; i < costumer->userLoans.size(); i++){
-						ui.showLoans(costumer->userLoans[i]->id, costumer->userLoans[i]->status, costumer->userLoans[i]->principalAmount, costumer->userLoans[i]->totalDebt, costumer->userLoans[i]->interestRate, costumer->userLoans[i]->time, costumer->userLoans[i]->monthlyPayment, costumer->userLoans[i]->remainingDebt, costumer->userLoans[i]->remainingInstallments); // costumer->userLoans[i].nextPayment);
+						ui.showLoans(costumer->userLoans[i]->id, costumer->userLoans[i]->status, costumer->userLoans[i]->principalAmount, costumer->userLoans[i]->totalDebt, costumer->userLoans[i]->interestRate, costumer->userLoans[i]->time, costumer->userLoans[i]->monthlyPayment, costumer->userLoans[i]->remainingDebt, costumer->userLoans[i]->remainingInstallments, costumer->userLoans[i]->nextPayment);
 					}
 				}
 				break;
 			}
 			case 5 : {
+				operation = 0;
+				ui.askBankCard();
+				cin >> operation;
+				switch (operation){
+					case 1: {
+						emp.createCard(*costumer, date);
+						ui.showBankCard(*costumer);
+						break;
+					}
+					case 2: {
+						ui.showBankCard(*costumer);
+						break;
+					}
+					case 3: continue; break;
+				}
+				break;
+			}
+			case 6 : {
 				ui.printTitle("Enter user id");
 				operation = 0;
 				cin >> operation;
@@ -322,7 +347,7 @@ int main (){
 				operation = 0;
 				break;
 			}
-			case 6: {
+			case 7: {
 				if (costumer->userAccounts.size() == 0){
 					cout << "Create an account first" << "\n";
 				}
@@ -331,12 +356,12 @@ int main (){
 					ui.printTitle("LOAN");
 					cout << "How much dollars do you want to take a loan" << "\n";
 					cin >> amount;
-					emp.evaluateLoan(*costumer, bank, amount);
+					emp.evaluateLoan(*costumer, bank, amount, date);
 				}
 				bank.saveDatas();
 				continue;
 			}
-			case 7: {
+			case 8: {
 				running = false;
 				break;
 			}

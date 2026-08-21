@@ -2,10 +2,9 @@
 #define BANK_H
 
 #include <map>
-#include <chrono>
-#include <thread>
 #include <iostream>
 #include <fstream>
+#include <functional>
 #include "../../Enums/Currency.h"
 #include "../../Enums/Status.h"
 #include "../Transaction/Transaction.h"
@@ -19,7 +18,6 @@ class Loan;
 class Employee;
 
 class Bank{
-	int currentMonth = 1;
 	std::map <Currency, double> exchange;
 	public:
 	Bank();
@@ -29,10 +27,8 @@ class Bank{
 	std::vector<Transaction> transactions;
 	std::vector<Account> accounts;
 	std::vector<Loan> loans;
-	void nextMonth();
-	const std::chrono::minutes MONTH_DURATION = std::chrono::minutes(2);
-	void timeSystem ();
 	Results Transfer(Account& from,Account& to, double amount);
+	void payLoans(Date& date);
 	void saveDatas();
 	void loadDatas();
 };

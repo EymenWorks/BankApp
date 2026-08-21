@@ -3,8 +3,15 @@
 
 #include "../User/User.h"
 #include "../../Enums/Status.h"
+#include "../../Enums/Currency.h"
+#include "../Account/Account.h"
+#include "../Bank/Bank.h"
+#include "../Date/Date.h"
+#include <string>
+
 class Bank;
 class User;
+class Date;
 
 class Loan{
 	
@@ -19,10 +26,10 @@ class Loan{
 	int	remainingInstallments;
 	int	time;
 	double monthlyPayment;
-	int nextPayment;
+	Date nextPayment;
 	Status status;
-	
-	void payInstallment(User& user, Bank& bank);
+	std::string nextPayment2 = "Finished!";
+	void payInstallment(User& user, Bank& bank, Date& date);
 	double calculateInterest(double principalAmount, int creditScore);
 	double calculateMonthlyPayment(double totalDebt, int time);
 	double calculateLoan(int creditScore);
@@ -30,6 +37,7 @@ class Loan{
 	Loan (int loanID);
 	void calculateRemainings();
 	void setStatus(Status status);
+	void calculateNextPaymentDate(Date& currentDate);
 };
 
 #endif

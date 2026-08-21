@@ -4,6 +4,8 @@
 #include "../../Enums/Results.h"
 #include "../../Enums/Status.h"
 #include "../Account/Account.h"
+#include "../Date/Date.h"
+#include "../User/User.h"
 
 class TerminalUI {
 	public:
@@ -20,7 +22,9 @@ class TerminalUI {
 	void showCurrentBalance(double i, std::string CurrencyType);
 	double withdraw_and_deposit(double balance, std::string CurrencyType);
 	void showTransactions(int id, std::string type, double amount, std::string currencyType);
-	void showLoans(int id, Status status, double principalAmount, double totalDebt, double interestRate, int totalInstallments, double monthlyPayment, double remainingDebt, int remainingInstallments); // int nextPayment);
+	void showLoans(int id, Status status, double principalAmount, double totalDebt, double interestRate, int totalInstallments, double monthlyPayment, double remainingDebt, int remainingInstallments, Date nextPayment);
 	void askTransfer();
 	void confirmTransfer(Account& from, Account& to);
+	void askBankCard();
+	void showBankCard(User& currentUser);
 };

@@ -1,9 +1,6 @@
 #include "Employee.h"
-#include "../Bank/Bank.h"
-#include "../User/User.h"
-#include "../Loan/Loan.h"
 
-void Employee::evaluateLoan(User& user, Bank& bank, double requestedAmount){
+void Employee::evaluateLoan(User& user, Bank& bank, double requestedAmount, Date& date){
 	Loan loan(&user.nextLoanID);
 	if (300 >= user.creditScore){
 		loan.status = Status::Rejected;
@@ -27,7 +24,7 @@ void Employee::evaluateLoan(User& user, Bank& bank, double requestedAmount){
 					std::cout << "Sure? 1:Yes 2:No" << "\n";
 					std::cin >> input;
 					switch (input){
-						case 1: approveLoan(user, bank, requestedAmount, loan, 12); break;
+						case 1: approveLoan(user, bank, requestedAmount, loan, 12, date); break;
 						case 2: std::cout << "Cancelled" << "\n"; break;
 					}
 				} else {
@@ -40,7 +37,7 @@ void Employee::evaluateLoan(User& user, Bank& bank, double requestedAmount){
 					std::cout << "Sure? 1:Yes 2:No" << "\n";
 					std::cin >> input;
 					switch (input){
-						case 1: approveLoan(user, bank, requestedAmount, loan, 9); break;
+						case 1: approveLoan(user, bank, requestedAmount, loan, 9, date); break;
 						case 2: std::cout << "Cancelled" << "\n"; break;
 					}
 				} else {
@@ -53,7 +50,7 @@ void Employee::evaluateLoan(User& user, Bank& bank, double requestedAmount){
 					std::cout << "Sure? 1:Yes 2:No" << "\n";
 					std::cin >> input;
 					switch (input){
-						case 1: approveLoan(user, bank, requestedAmount, loan, 6); break;
+						case 1: approveLoan(user, bank, requestedAmount, loan, 6, date); break;
 						case 2: std::cout << "Cancelled" << "\n"; break;
 					}
 				} else {
@@ -65,7 +62,7 @@ void Employee::evaluateLoan(User& user, Bank& bank, double requestedAmount){
 				std::cout << "Sure? 1:Yes 2:No" << "\n";
 				std::cin >> input;
 				switch (input){
-					case 1: approveLoan(user, bank, requestedAmount, loan, 3); break;
+					case 1: approveLoan(user, bank, requestedAmount, loan, 3, date); break;
 					case 2: std::cout << "Cancelled" << "\n"; break;
 				}
 				break;
@@ -84,7 +81,7 @@ void Employee::createAccount(Bank& bank, User& user, int i, int* nextID){
 	user.userAccounts.push_back(&bank.accounts.back());
 }
 
-void Employee::approveLoan(User& currentUser, Bank& bank, double requestedAmount, Loan loan, int Time){
+void Employee::approveLoan(User& currentUser, Bank& bank, double requestedAmount, Loan loan, int Time, Date& date){
 	int myAccount;
 	bool doesExist = false;
 	for (int i = 0; i < currentUser.userAccounts.size(); i++){
@@ -118,7 +115,14 @@ void Employee::approveLoan(User& currentUser, Bank& bank, double requestedAmount
 		loan.totalDebt = ((requestedAmount/100) * loan.interestRate) + requestedAmount;
 		loan.monthlyPayment = loan.calculateMonthlyPayment(loan.totalDebt, Time);
 		loan.time = Time;
+		loan.calculateNextPaymentDate(date);
 		loan.calculateRemainings();
 		bank.loans.push_back(loan);
 		currentUser.userLoans.push_back(&bank.loans.back());
+}
+
+void Employee::createCard(User& currentUser, Date& date){
+	BankCard bc1;
+	bc1.generateCard(date);
+	currentUser.userCards.push_back(bc1);
 }

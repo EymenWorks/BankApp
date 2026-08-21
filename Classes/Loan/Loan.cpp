@@ -1,8 +1,16 @@
 #include "Loan.h"
-#include "../User/User.h"
-#include "../Bank/Bank.h"
 
-void Loan::payInstallment(User& user, Bank& bank){
+void Loan::calculateNextPaymentDate(Date& currentDate){
+	if (nextPayment.getDate() == "1 Jan 2000"){
+		nextPayment.setYear(currentDate.getYear());
+		nextPayment.setMonth(currentDate.getMonth()+1);
+	} else {
+		nextPayment.setYear(currentDate.getYear());
+		nextPayment.setMonth(nextPayment.getMonth()+1);
+	}
+}
+
+void Loan::payInstallment(User& user, Bank& bank, Date& date){
 	if (status != Status::Active) return;
 	bool USDAccountExist = false;
 	int Account_USD_Number;
@@ -26,6 +34,7 @@ void Loan::payInstallment(User& user, Bank& bank){
 				setStatus(Status::PaidOff);
 				calculateRemainings();
 			} else {
+				calculateNextPaymentDate(date);
 				calculateRemainings();
 			}
 		}
@@ -42,6 +51,7 @@ void Loan::payInstallment(User& user, Bank& bank){
 				setStatus (Status::PaidOff);
 				calculateRemainings();
 			} else {
+				calculateNextPaymentDate(date);
 				calculateRemainings();
 			}
 		}
@@ -96,3 +106,4 @@ double Loan::calculateInterest(double principalAmount, int creditScore){
 		return 8;
 	}
 }
+

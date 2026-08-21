@@ -14,31 +14,6 @@ double Bank::convertCurrency(Currency currencyFrom, Currency currencyTo, double 
 	return converted;
 }
 
-void Bank::nextMonth(){
-	currentMonth++;
-	for (int i = 0; i < users.size(); i++){
-		if (users[i].userLoans.size() == 0){
-			continue;
-		} else {
-			for (int j = 0; j < users[i].userLoans.size(); j++){
-				if (users[i].userLoans[j]->status == Status::Active){
-					users[i].userLoans[j]->payInstallment(users[i], *this);
-				} else {
-					continue;
-				}
-			}
-		}
-	}
-}
-
-void Bank::timeSystem (){
-	while(true){
-		std::this_thread::sleep_for(MONTH_DURATION);
-		std::cout << "One month has been passed!" << "\n";
-		nextMonth();
-	}
-}
-
 Results Bank::Transfer(Account& from,Account& to, double amount){
 	if (from.id == to.id) return Results::SameAccountTransfer;
 	else {
@@ -65,6 +40,22 @@ Results Bank::Transfer(Account& from,Account& to, double amount){
 			return Results::InvalidAmount;
 		}
 	}	
+}
+
+void Bank::payLoans(Date& date){
+	for (int i = 0; i < users.size(); i++){
+		if (users[i].userLoans.size() == 0){
+			continue;
+		} else {
+			for (int j = 0; j < users[i].userLoans.size(); j++){
+				if (users[i].userLoans[j]->status == Status::Active){
+					users[i].userLoans[j]->payInstallment(users[i], *this, date);
+				} else {
+					continue;
+				}
+			}
+		}
+	}
 }
 
 void Bank::saveDatas(){

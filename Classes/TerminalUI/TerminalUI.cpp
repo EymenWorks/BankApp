@@ -76,9 +76,10 @@ void TerminalUI::askTransaction (){
 	std::cout << "|" << " 2: Use your account" << std::right << std::setw(21) << "|" << "\n";
 	std::cout << "|" << " 3: Show transaction log" << std::right << std::setw(17) << "|" << "\n";
 	std::cout << "|" << " 4: Show loans" << std::right << std::setw(27) << "|" << "\n";
-	std::cout << "|" << " 5: Change user" << std::right << std::setw(26) << "|" << "\n";
-	std::cout << "|" << " 6: Take a loan" << std::right << std::setw(26) << "|" << "\n";
-	std::cout << "|" << " 7: Exit" << std::right << std::setw(33) << "|" << "\n";
+	std::cout << "|" << " 5: Get a card" << std::right << std::setw(27) << "|" << "\n";
+	std::cout << "|" << " 6: Change user" << std::right << std::setw(26) << "|" << "\n";
+	std::cout << "|" << " 7: Take a loan" << std::right << std::setw(26) << "|" << "\n";
+	std::cout << "|" << " 8: Exit" << std::right << std::setw(33) << "|" << "\n";
 	divider(1);
 }
 
@@ -131,10 +132,9 @@ void TerminalUI::showTransactions(int id, std::string type, double amount, std::
 	divider(1);
 }
 
-void TerminalUI::showLoans(int id, Status status, double principalAmount, double totalDebt, double interestRate, int totalInstallments, double monthlyPayment, double remainingDebt, int remainingInstallments){ // int nextPayment){
+void TerminalUI::showLoans(int id, Status status, double principalAmount, double totalDebt, double interestRate, int totalInstallments, double monthlyPayment, double remainingDebt, int remainingInstallments, Date nextPayment){
 	std::string myStr = std::to_string(totalInstallments);
 	std::string myStr2 = std::to_string(remainingInstallments);
-	// std::string myStr3 = std::to_string(nextPayment);
 	std::string string1 = std::to_string(remainingDebt);
 	std::string s1 = std::to_string(monthlyPayment);
 	std::string my_string = std::to_string(totalDebt);
@@ -160,8 +160,7 @@ void TerminalUI::showLoans(int id, Status status, double principalAmount, double
 	std::cout << "|" << " Monthly Payment: " << monthlyPayment << " USD" << std::right << std::setw(19-s1.length()) << "|" << "\n";
 	std::cout << "|" << " Remaining Debt: " << remainingDebt << " USD" << std::right << std::setw(21-string1.length()) << "|" << "\n";
 	std::cout << "|" << " Remaining Installments: " << remainingInstallments << " Months" << std::right << std::setw(9-myStr2.length()) << "|" << "\n";
-	std::cout << "|" << " Next Payment: " << std::right << std::setw(26-myStr2.length()) << "|" << "\n";
-	// std::cout << "|" << " Next Payment: " << nextPayment << " Days Later" << right << setw(15-myStr3.length()) << "|" << "\n";
+	std::cout << "|" << " Next Payment: " << nextPayment.getDate() << std::right << std::setw(26-nextPayment.getDate().length()) << "|" << "\n";
 	divider(1);
 	std::cout << "|" << " 1: Pay Installment" << std::right << std::setw(22) << "|" << "\n";
 	std::cout << "|" << " 2: Back" << std::right << std::setw(33) << "|" << "\n";
@@ -182,4 +181,20 @@ void TerminalUI::confirmTransfer(Account& from, Account& to){
 	std::cout << "|" << " 1: Convert and send" << std::right << std::setw(21) << "|" << "\n";
 	std::cout << "|" << " 2: Cancel" << std::right << std::setw(29) << "|" << "\n";
 	divider (1);
+}
+
+void TerminalUI::askBankCard(){
+	printTitle("CARD");
+	std::cout << "|" << " 1:Create a new card" << std::right << std::setw(21) << "|" << "\n";
+	std::cout << "|" << " 2:Look at your card" << std::right << std::setw(21) << "|" << "\n";
+	std::cout << "|" << " 3:Cancel" << std::right << std::setw(32) << "|" << "\n";
+	divider(1);
+}
+
+void TerminalUI::showBankCard(User& currentUser){
+	printTitle("CARD");
+	std::cout << "|" << " " << currentUser.userCards[0].getCardNumber() << std::right << std::setw(21) << "|" << "\n";
+	std::cout << "|" << " CVV: " << currentUser.userCards[0].cvv << std::right << std::setw(32) << "|" << "\n";
+	std::cout << "|" << " Expiry: " << currentUser.userCards[0].expiry << std::right << std::setw(27) << "|" << "\n";
+	divider(1);
 }

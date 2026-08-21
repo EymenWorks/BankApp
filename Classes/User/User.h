@@ -3,7 +3,7 @@
 
 #include <string>
 #include <vector>
-#include "../BankCard.h"
+#include "../BankCard/BankCard.h"
 #include "../Loan/Loan.h"
 
 class Account;
