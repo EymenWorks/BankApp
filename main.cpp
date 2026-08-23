@@ -17,6 +17,7 @@ int main (){
 	bank.loans.reserve(1000);
 	date.something = [&bank] (Date& date) {
 		bank.payLoans(date);
+		bank.saveDatas(date);
 	};
 	thread timeThread(&Date::timeSystem, &date);
 	string myName;
@@ -29,7 +30,7 @@ int main (){
 	bool doesHaveAccount = false;
 	string password;
 	bool areMatched = false;
-	bank.loadDatas();
+	bank.loadDatas(date);
 	do{
 		ui.mainMenu();
 		cin >> operation;
@@ -42,7 +43,7 @@ int main (){
 					cin >> password;
 					User newUser(myName, password); 
 					bank.users.push_back((newUser));
-					bank.saveDatas();
+					bank.saveDatas(date);
 					operation = 0; break;
 				}	
 			case 2: {
@@ -110,7 +111,7 @@ int main (){
 					continue;
 				}
 				emp.createAccount(bank, *costumer, operation, &costumer->accountCounter);
-				bank.saveDatas();
+				bank.saveDatas(date);
 				ui.printTitle("Created Successfully!");
 				cout << "\n";
 				operation = 0;
@@ -136,20 +137,20 @@ int main (){
 							switch (operation){
 								case 1: {
 									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
-									Results result = costumer->userAccounts[i]->withdraw(amount);
+									Results result = costumer->userAccounts[i]->withdraw(amount, date);
 									ui.showResult(result);
 									if (result == Results::Success){
-										bank.saveDatas();
+										bank.saveDatas(date);
 									}
 									amount = 0;
 									break;
 								} 
 								case 2: {
 									amount = ui.withdraw_and_deposit(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
-									Results result = costumer->userAccounts[i]->deposit(amount);
+									Results result = costumer->userAccounts[i]->deposit(amount, date);
 									ui.showResult(result);
 									if (result == Results::Success){
-										bank.saveDatas();
+										bank.saveDatas(date);
 									}
 									amount = 0;
 									break;
@@ -173,10 +174,10 @@ int main (){
 												ui.showCurrentBalance(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
 												ui.divider(1);
 												cin >> amount;
-												Results result = bank.Transfer(*costumer->userAccounts[i], *costumer->userAccounts[j], amount);
+												Results result = bank.Transfer(*costumer->userAccounts[i], *costumer->userAccounts[j], amount, date);
 												ui.showResult(result);
 												if (result == Results::Success){
-													bank.saveDatas();
+													bank.saveDatas(date);
 												}
 												amount = 0;
 												}
@@ -204,10 +205,10 @@ int main (){
 															ui.showCurrentBalance(costumer->userAccounts[i]->getBalance(), costumer->userAccounts[i]->type_of_account());
 															ui.divider(1);
 															cin >> amount;
-															Results result = bank.Transfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[h], amount);
+															Results result = bank.Transfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[h], amount, date);
 															ui.showResult(result);
 															if (result == Results::Success){
-																bank.saveDatas();
+																bank.saveDatas(date);
 															}
 															amount = 0;
 															operation = 0;
@@ -225,10 +226,10 @@ int main (){
 															cin >> operation;
 															switch (operation){
 																case 1: {
-																	Results result = bank.Transfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[0], amount);
+																	Results result = bank.Transfer(*costumer->userAccounts[i], *bank.users[k].userAccounts[0], amount, date);
 																	ui.showResult(result);
 																	if (result == Results::Success){
-																		bank.saveDatas();
+																		bank.saveDatas(date);
 																	}
 																	amount = 0;
 																	operation = 0;
@@ -274,7 +275,7 @@ int main (){
 				for (int i = 0; i < costumer->userAccounts.size(); i++){
 						if (costumer->userAccounts[i]->id == operation){
 							for (int j = 0; j < costumer->userAccounts[i]->transactions.size(); j++){
-								ui.showTransactions(costumer->userAccounts[i]->transactions[j].id, costumer->userAccounts[i]->transactions[j].type, costumer->userAccounts[i]->transactions[j].amount, costumer->userAccounts[i]->type_of_account());
+								ui.showTransactions(costumer->userAccounts[i]->transactions[j].id, costumer->userAccounts[i]->transactions[j].type, costumer->userAccounts[i]->transactions[j].amount, costumer->userAccounts[i]->type_of_account(), costumer->userAccounts[i]->transactions[j].date.getDate());
 							}
 							break;
 						}
@@ -358,7 +359,7 @@ int main (){
 					cin >> amount;
 					emp.evaluateLoan(*costumer, bank, amount, date);
 				}
-				bank.saveDatas();
+				bank.saveDatas(date);
 				continue;
 			}
 			case 8: {

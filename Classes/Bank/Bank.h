@@ -12,6 +12,7 @@
 #include "../Loan/Loan.h"
 #include "../Employee/Employee.h"
 #include "../User/User.h"
+#include "../Date/Date.h"
 
 class User;
 class Loan;
@@ -27,10 +28,10 @@ class Bank{
 	std::vector<Transaction> transactions;
 	std::vector<Account> accounts;
 	std::vector<Loan> loans;
-	Results Transfer(Account& from,Account& to, double amount);
+	Results Transfer(Account& from,Account& to, double amount, Date& currentDate);
 	void payLoans(Date& date);
-	void saveDatas();
-	void loadDatas();
+	void saveDatas(Date& date);
+	void loadDatas(Date& date);
 };
 
 #endif

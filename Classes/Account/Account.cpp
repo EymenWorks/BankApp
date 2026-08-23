@@ -13,13 +13,15 @@ Account::Account (int accountID, int currencyDecision, double Balance){
 	currency = static_cast<Currency>(currencyDecision);
 }
 
-Results Account::withdraw(double amount){
+Results Account::withdraw(double amount, Date& currentDate){
 	if (amount > 0){
 		if (balance >= amount){
 			balance -= amount;
 			Transaction transaction(&transactionCounter);
 			transaction.amount = amount;
 			transaction.type = "withdraw";
+			transaction.date.setMonth(currentDate.getMonth());
+			transaction.date.setYear(currentDate.getYear());
 			transactions.push_back(transaction);
 			return Results::Success;
 		}
@@ -32,12 +34,14 @@ Results Account::withdraw(double amount){
 	}
 }
 
-Results Account::deposit(double amount){
+Results Account::deposit(double amount, Date& currentDate){
 	if (amount > 0){
 		balance += amount;
 		Transaction transaction(&transactionCounter);
 		transaction.amount = amount;
 		transaction.type = "deposit";
+		transaction.date.setMonth(currentDate.getMonth());
+		transaction.date.setYear(currentDate.getYear());
 		transactions.push_back(transaction);
 		return Results::Success;
 	} else {

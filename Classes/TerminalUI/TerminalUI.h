@@ -21,7 +21,7 @@ class TerminalUI {
 	void menuUI();
 	void showCurrentBalance(double i, std::string CurrencyType);
 	double withdraw_and_deposit(double balance, std::string CurrencyType);
-	void showTransactions(int id, std::string type, double amount, std::string currencyType);
+	void showTransactions(int id, std::string type, double amount, std::string currencyType, std::string thatDate);
 	void showLoans(int id, Status status, double principalAmount, double totalDebt, double interestRate, int totalInstallments, double monthlyPayment, double remainingDebt, int remainingInstallments, Date nextPayment);
 	void askTransfer();
 	void confirmTransfer(Account& from, Account& to);

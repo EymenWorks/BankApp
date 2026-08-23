@@ -4,6 +4,7 @@
 #include "../../Enums/Results.h"
 #include "../../Enums/Currency.h"
 #include "../Transaction/Transaction.h"
+#include "../Date/Date.h"
 #include <vector>
 
 class Account{
@@ -18,8 +19,8 @@ class Account{
 	void unfreezeAcc();
 	Account (int currencyDecision, int* nextID);
 	Account (int accountID, int currencyDecision, double Balance);
-	Results withdraw(double amount);
-	Results deposit(double amount);
+	Results withdraw(double amount, Date& currentDate);
+	Results deposit(double amount, Date& currentDate);
 	void billPayment();
 	double getBalance();
 	void adjustBalance(double amount);

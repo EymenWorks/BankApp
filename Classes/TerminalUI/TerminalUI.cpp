@@ -121,12 +121,13 @@ double TerminalUI::withdraw_and_deposit(double balance, std::string CurrencyType
 	return amount;
 }
 
-void TerminalUI::showTransactions(int id, std::string type, double amount, std::string currencyType){
+void TerminalUI::showTransactions(int id, std::string type, double amount, std::string currencyType, std::string thatDate){
 	std::string s = std::to_string(id);
 	std::string str = std::to_string(amount);
 	int total_length  = currencyType.length() + str.length();
 	printTitle("Transaction");
 	std::cout << "|" << " ID: " << id  << std::right << std::setw(36-s.length()) << "|" << "\n";
+	std::cout << "|" << " Date: " << thatDate << std::right << std::setw(34-thatDate.length()) << "|" << "\n";
 	std::cout << "|" << " Type: " << type  << std::right << std::setw(34-type.length()) << "|" << "\n";
 	std::cout << "|" << " Amount: " << amount << " " << currencyType << std::right << std::setw(38-total_length) << "|" << "\n";
 	divider(1);

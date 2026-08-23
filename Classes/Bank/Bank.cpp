@@ -14,7 +14,7 @@ double Bank::convertCurrency(Currency currencyFrom, Currency currencyTo, double 
 	return converted;
 }
 
-Results Bank::Transfer(Account& from,Account& to, double amount){
+Results Bank::Transfer(Account& from,Account& to, double amount, Date& currentDate){
 	if (from.id == to.id) return Results::SameAccountTransfer;
 	else {
 		if (amount > 0){
@@ -23,6 +23,8 @@ Results Bank::Transfer(Account& from,Account& to, double amount){
 				Transaction transaction(&from.transactionCounter);
 				transaction.amount = amount;
 				transaction.type = "Transfer Out";
+				transaction.date.setMonth(currentDate.getMonth());
+				transaction.date.setYear(currentDate.getYear());
 				from.transactions.push_back(transaction);
 				amount = convertCurrency(from.getCurrency(),to.getCurrency(), amount);
 				to.adjustBalance(amount);
@@ -58,16 +60,18 @@ void Bank::payLoans(Date& date){
 	}
 }
 
-void Bank::saveDatas(){
+void Bank::saveDatas(Date& currentDate){
 	std::ofstream save_datas("Datas.txt");
-	for (int i = 0; i < users.size(); i++){
+	save_datas << currentDate.getMonth() << "\n"; // Date
+	save_datas << currentDate.getYear() << "\n";
+	for (int i = 0; i < users.size(); i++){ // Users
 		save_datas << users[i].id << "\n";
 		save_datas << users[i].Name << "\n";
 		save_datas << users[i].Password << "\n";
 		save_datas << users[i].creditScore << "\n";
 		int number_of_loans = users[i].userLoans.size();
 		save_datas << number_of_loans << "\n";
-		for (int loanCount = 0; loanCount < users[i].userLoans.size(); loanCount++){
+		for (int loanCount = 0; loanCount < users[i].userLoans.size(); loanCount++){ // User's loans
 			save_datas << users[i].userLoans[loanCount]->id << "\n";
 			int convertStatus = static_cast<int>(users[i].userLoans[loanCount]->status);
 			save_datas << convertStatus << "\n";
@@ -82,15 +86,17 @@ void Bank::saveDatas(){
 		}
 		int number_of_accounts = users[i].userAccounts.size();
 		save_datas << number_of_accounts << "\n";
-		for (int j = 0; j < users[i].userAccounts.size(); j++){
+		for (int j = 0; j < users[i].userAccounts.size(); j++){  // User's Accounts
 			save_datas << users[i].userAccounts[j]->id << "\n";
 			int currencyDecision = static_cast<int>(users[i].userAccounts[j]->getCurrency());
 			save_datas << currencyDecision << "\n";
 			save_datas << users[i].userAccounts[j]->balance << "\n";
 			int number_of_transactions = users[i].userAccounts[j]->transactions.size();
 			save_datas << number_of_transactions << "\n";
-			for (int k = 0; k < users[i].userAccounts[j]->transactions.size(); k++){
+			for (int k = 0; k < users[i].userAccounts[j]->transactions.size(); k++){ // User's Account's Transactions
 				save_datas << users[i].userAccounts[j]->transactions[k].id << "\n";
+				save_datas << users[i].userAccounts[j]->transactions[k].date.getMonth() << "\n";
+				save_datas << users[i].userAccounts[j]->transactions[k].date.getYear() << "\n";
 				save_datas << users[i].userAccounts[j]->transactions[k].amount << "\n";
 				save_datas << users[i].userAccounts[j]->transactions[k].type << "\n";
 			}
@@ -98,9 +104,11 @@ void Bank::saveDatas(){
 	}
 }
 
-void Bank::loadDatas(){
+void Bank::loadDatas(Date& date){
 	std::ifstream load_datas("Datas.txt");
 	if (load_datas.is_open()){
+		int thatDateMonth = 1;
+		int thatDateYear = 2000;
 		int userID;
 		std::string userName;
 		int accountNumber;
@@ -115,6 +123,12 @@ void Bank::loadDatas(){
 		double accountBalance;
 		double transactionAmount;
 		std::string myPassword;
+		int transactionMonth;
+		int transactionYear;
+		load_datas >> thatDateMonth;
+		load_datas >> thatDateYear;
+		date.setMonth(thatDateMonth);
+		date.setYear(thatDateYear);
 		while (load_datas >> userID){
 			load_datas.ignore();
 			getline (load_datas, userName);
@@ -151,10 +165,12 @@ void Bank::loadDatas(){
 				load_datas >> transactionNumber;
 				for (int j = 0; j < transactionNumber; j++){
 					load_datas >> transactionID;
+					load_datas >> transactionMonth;
+					load_datas >> transactionYear;
 					load_datas >> transactionAmount;
 					load_datas.ignore();
 					getline(load_datas, transactionType);
-					Transaction newTransaction(transactionID, transactionAmount, transactionType);
+					Transaction newTransaction(transactionID, transactionAmount, transactionType, transactionMonth, transactionYear);
 					transactions.push_back(newTransaction);
 					users.back().userAccounts[i]->transactions.push_back(newTransaction);
 				}
@@ -167,6 +183,6 @@ void Bank::loadDatas(){
 		}
 	}
 	else {
-		saveDatas();
+		saveDatas(date);
 	}
 }
