@@ -298,13 +298,21 @@ int main (){
 				cin >> operation;
 				switch (operation){
 					case 1: {
-						emp.createCard(*costumer, date);
+						operation = 0;
+						ui.askPIN();
+						cin >> operation;
+						emp.createCard(*costumer, operation, date);
 						ui.showBankCard(*costumer);
 						break;
 					}
 					case 2: {
-						ui.showBankCard(*costumer);
-						break;
+						if (costumer->userCards.size() == 0){
+							ui.showResult(Results::NoCard);
+							break;
+						} else {
+							ui.showBankCard(*costumer);
+							break;
+						}
 					}
 					case 3: continue; break;
 				}

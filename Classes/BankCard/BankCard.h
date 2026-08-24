@@ -11,6 +11,7 @@ class BankCard{
 	std::string cardNumber;
 	std::string cvv;
 	std::string expiry;
+	int PIN;
 	bool isBlocked;
 	void block();
 	void activate();
@@ -19,6 +20,7 @@ class BankCard{
 	void generateCVV();
 	void generateExpiry(Date& date);
 	std::string getCardNumber();
+	void setPIN(int PIN);
 };
 
 #endif

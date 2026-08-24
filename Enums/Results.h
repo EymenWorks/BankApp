@@ -28,7 +28,8 @@ enum class Results{
 	Cancelled, //
 	NoAccount, //
 	InvalidPassword, //
-	NoUser //
+	NoUser, //
+	NoCard //
 };
 
 #endif

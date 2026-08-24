@@ -27,4 +27,5 @@ class TerminalUI {
 	void confirmTransfer(Account& from, Account& to);
 	void askBankCard();
 	void showBankCard(User& currentUser);
+	void askPIN();
 };

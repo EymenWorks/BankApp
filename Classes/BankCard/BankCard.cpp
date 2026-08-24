@@ -50,3 +50,7 @@ void BankCard::generateCard(Date& date){
 	generateCVV();
 	generateExpiry(date);
 }
+
+void BankCard::setPIN(int PIN){
+	this->PIN = PIN;
+}

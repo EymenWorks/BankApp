@@ -20,9 +20,8 @@ class Employee{
 	void evaluateLoan(User& user, Bank& bank, double requestedAmount, Date& date);
 	void createAccount(Bank& bank,User& user, int i, int* nextID);
 	void closeAccount();
-	void createCard();
 	void closeCard();
-	void createCard(User& currentUser, Date& date);
+	void createCard(User& currentUser, int PIN, Date& date);
 };
 
 #endif

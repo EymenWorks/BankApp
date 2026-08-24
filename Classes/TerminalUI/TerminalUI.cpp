@@ -11,6 +11,7 @@ void TerminalUI::showResult (Results result){
 		case Results::NoAccount: printTitle("Account not found"); break;
 		case Results::InvalidPassword: printTitle("Wrong password"); break;
 		case Results::NoUser: printTitle("User not found"); break;
+		case Results::NoCard: printTitle("You do not have any card!"); break;
 	}
 }
 
@@ -197,5 +198,11 @@ void TerminalUI::showBankCard(User& currentUser){
 	std::cout << "|" << " " << currentUser.userCards[0].getCardNumber() << std::right << std::setw(21) << "|" << "\n";
 	std::cout << "|" << " CVV: " << currentUser.userCards[0].cvv << std::right << std::setw(32) << "|" << "\n";
 	std::cout << "|" << " Expiry: " << currentUser.userCards[0].expiry << std::right << std::setw(27) << "|" << "\n";
+	divider(1);
+}
+
+void TerminalUI::askPIN(){
+	printTitle("BANK");
+	std::cout << "|" << " Set a PIN!" << std::right << std::setw(30) << "|" << "\n";
 	divider(1);
 }
