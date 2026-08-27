@@ -13,6 +13,7 @@
 #include "../Employee/Employee.h"
 #include "../User/User.h"
 #include "../Date/Date.h"
+#include "../BankCard/BankCard.h"
 
 class User;
 class Loan;

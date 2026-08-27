@@ -69,6 +69,14 @@ void Bank::saveDatas(Date& currentDate){
 		save_datas << users[i].Name << "\n";
 		save_datas << users[i].Password << "\n";
 		save_datas << users[i].creditScore << "\n";
+		int size_of_cards = users[i].userCards.size(); // User's BankCards
+		save_datas << size_of_cards << "\n";
+		for (int cardCount = 0; cardCount < users[i].userCards.size(); cardCount++){
+			save_datas << users[i].userCards[cardCount].cardNumber << "\n";
+			save_datas << users[i].userCards[cardCount].cvv << "\n";
+			save_datas << users[i].userCards[cardCount].expiry << "\n";
+			save_datas << users[i].userCards[cardCount].PIN << "\n";
+		}
 		int number_of_loans = users[i].userLoans.size();
 		save_datas << number_of_loans << "\n";
 		for (int loanCount = 0; loanCount < users[i].userLoans.size(); loanCount++){ // User's loans
@@ -125,6 +133,7 @@ void Bank::loadDatas(Date& date){
 		std::string myPassword;
 		int transactionMonth;
 		int transactionYear;
+		int cardSize;
 		load_datas >> thatDateMonth;
 		load_datas >> thatDateYear;
 		date.setMonth(thatDateMonth);
@@ -136,6 +145,15 @@ void Bank::loadDatas(Date& date){
 			load_datas >> creditScore;
 			User u1 (userID,userName,myPassword, creditScore);
 			users.push_back(u1);
+			load_datas >> cardSize;
+			for (int i = 0; i < cardSize; i++){
+				BankCard newCard;
+				load_datas >> newCard.cardNumber;
+				load_datas >> newCard.cvv;
+				load_datas >> newCard.expiry;
+				load_datas >> newCard.PIN;
+				users.back().userCards.push_back(newCard);
+			}
 			load_datas >> loanNumber;
 			for (int i = 0; i < loanNumber; i++){
 				load_datas >> loanID;
