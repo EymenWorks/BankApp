@@ -45,7 +45,8 @@ std::string BankCard::getCardNumber(){
 	return convertedCardNumber;
 }
 
-void BankCard::generateCard(Date& date){
+void BankCard::generateCard(Date& date, int userID){
+	this->userID = userID;
 	generateCardNumber();
 	generateCVV();
 	generateExpiry(date);

@@ -8,6 +8,7 @@
 
 class BankCard{
 	public:
+	int userID;
 	std::string cardNumber;
 	std::string cvv;
 	std::string expiry;
@@ -15,7 +16,7 @@ class BankCard{
 	bool isBlocked;
 	void block();
 	void activate();
-	void generateCard(Date& date);
+	void generateCard(Date& date, int userID);
 	void generateCardNumber();
 	void generateCVV();
 	void generateExpiry(Date& date);

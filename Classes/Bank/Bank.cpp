@@ -72,6 +72,7 @@ void Bank::saveDatas(Date& currentDate){
 		int size_of_cards = users[i].userCards.size(); // User's BankCards
 		save_datas << size_of_cards << "\n";
 		for (int cardCount = 0; cardCount < users[i].userCards.size(); cardCount++){
+			save_datas << users[i].userCards[cardCount].userID << "\n";
 			save_datas << users[i].userCards[cardCount].cardNumber << "\n";
 			save_datas << users[i].userCards[cardCount].cvv << "\n";
 			save_datas << users[i].userCards[cardCount].expiry << "\n";
@@ -148,11 +149,13 @@ void Bank::loadDatas(Date& date){
 			load_datas >> cardSize;
 			for (int i = 0; i < cardSize; i++){
 				BankCard newCard;
+				load_datas >> newCard.userID;
 				load_datas >> newCard.cardNumber;
 				load_datas >> newCard.cvv;
 				load_datas >> newCard.expiry;
 				load_datas >> newCard.PIN;
 				users.back().userCards.push_back(newCard);
+				cards.push_back(newCard);
 			}
 			load_datas >> loanNumber;
 			for (int i = 0; i < loanNumber; i++){

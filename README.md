@@ -19,7 +19,13 @@ This project was developed for practice object oriented programming, class relat
 - Result-based error handling using enums.
 - Save and load data from a file.
 - Loan management system.
+- Automatic monthly loan payments.
+- Credit score system.
 - Password-protected login system.
+- Bank card management.
+- ATM system.
+- Date system.
+- Persistent data storage
 
 ## Concepts Practiced
 
@@ -27,19 +33,22 @@ This project was developed for practice object oriented programming, class relat
 - Classes and Objects.
 - Composition and Aggregation.
 - Enumerations.
-- STL.
+- STL (vector & map).
 - References and Pointers.
 - Seperation of UI and business logic.
 - Transaction tracking systems.
 - Currency conversion logic.
-- File I/O.
+- File I/O & data persistence.
+- Multithreading with std::thread.
+- Lambda functions & event-based systems.
+- Date & time systems.
+- Modular C++ project structure.
+- Basic banking system architecture.
 
 ## Future Improvements
 
-- ATM simulation.
-- Bank card management.
+- Manager mode with a dedicated UI.
 - Account freezing and closing.
-- Transaction dates and timestamps.
 - Daily transaction limits.
 - Improved input validation.
 - Better project architecture and code organization.

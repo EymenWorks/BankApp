@@ -6,11 +6,14 @@
 #include "../Account/Account.h"
 #include "../Date/Date.h"
 #include "../User/User.h"
+#include "../ATM/ATM.h"
 
 class TerminalUI {
 	public:
 	void showResult (Results result);
 	void mainMenu ();
+	void bankMenuUI();
+	void ATMMenuUI();
 	void printTitle (std::string title);
 	void divider (int type);
 	void askName();
@@ -28,4 +31,7 @@ class TerminalUI {
 	void askBankCard();
 	void showBankCard(User& currentUser);
 	void askPIN();
+	void askCard();
+	void askCardPIN();
+	void askATMLocation(Bank& bank);
 };

@@ -121,9 +121,10 @@ void Employee::approveLoan(User& currentUser, Bank& bank, double requestedAmount
 		currentUser.userLoans.push_back(&bank.loans.back());
 }
 
-void Employee::createCard(User& currentUser, int PIN, Date& date){
+void Employee::createCard(User& currentUser, int PIN, Date& date, Bank& bank){
 	BankCard bc1;
-	bc1.generateCard(date);
+	bc1.generateCard(date, currentUser.id);
 	bc1.setPIN(PIN);
 	currentUser.userCards.push_back(bc1);
+	bank.cards.push_back(bc1);
 }

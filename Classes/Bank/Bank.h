@@ -14,10 +14,12 @@
 #include "../User/User.h"
 #include "../Date/Date.h"
 #include "../BankCard/BankCard.h"
+#include "../ATM/ATM.h"
 
 class User;
 class Loan;
 class Employee;
+class ATM;
 
 class Bank{
 	std::map <Currency, double> exchange;
@@ -29,6 +31,8 @@ class Bank{
 	std::vector<Transaction> transactions;
 	std::vector<Account> accounts;
 	std::vector<Loan> loans;
+	std::vector<BankCard> cards;
+	std::vector<ATM> ATMs;
 	Results Transfer(Account& from,Account& to, double amount, Date& currentDate);
 	void payLoans(Date& date);
 	void saveDatas(Date& date);

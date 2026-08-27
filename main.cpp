@@ -4,11 +4,12 @@
 #include "Classes/Employee/Employee.h"
 #include "Classes/TerminalUI/TerminalUI.h"
 #include "Classes/BankCard/BankCard.h"
+#include "Classes/ATM/ATM.h"
+#include "Enums/Currency.h"
 
 using namespace std;
 
 int main (){
-	
 	double amount=0;
 	int operation=0;
 	Bank bank;
@@ -22,6 +23,7 @@ int main (){
 	thread timeThread(&Date::timeSystem, &date);
 	string myName;
 	string myPw;
+	string myCards;
 	Employee emp;
 	TerminalUI ui;
 	User* costumer = nullptr;
@@ -31,73 +33,169 @@ int main (){
 	string password;
 	bool areMatched = false;
 	bank.loadDatas(date);
+	ATM atm1(7000, 7000, Currency::GBP, "London");
+	ATM atm2(10000, 10000, Currency::USD, "Washington");
+	ATM atm3(12500, 12500, Currency::EUR, "Berlin");
+	ATM atm4(15000, 15000, Currency::TRY, "Ankara");
+	bank.ATMs.push_back(atm1);
+	bank.ATMs.push_back(atm2);
+	bank.ATMs.push_back(atm3);
+	bank.ATMs.push_back(atm4);
 	do{
 		ui.mainMenu();
 		cin >> operation;
 		switch (operation){
 			case 1: {
-					ui.askName();
-					cin.ignore();
-					getline(cin, myName);
-					ui.printTitle("Set A Password");
-					cin >> password;
-					User newUser(myName, password); 
-					bank.users.push_back((newUser));
-					bank.saveDatas(date);
-					operation = 0; break;
-				}	
+				operation = 0;
+				ui.bankMenuUI();
+				cin >> operation;
+				switch (operation){
+					case 1: {
+							ui.askName();
+							cin.ignore();
+							getline(cin, myName);
+							ui.printTitle("Set A Password");
+							cin >> password;
+							User newUser(myName, password); 
+							bank.users.push_back((newUser));
+							bank.saveDatas(date);
+							operation = 0; break;
+						}	
+					case 2: {
+							if (bank.users.size() == 0){
+								operation = 0;
+								cout << "Please sign up first!" << "\n";
+								continue;
+							} else {
+								ui.printTitle("Enter user id");
+								operation = 0;
+								cin >> operation;
+								ui.printTitle("Enter password");
+								cin >> myPw;
+								for (int i = 0; i < bank.users.size(); i++){
+									if (operation == bank.users[i].id){
+										doesBankHave = true;
+									}
+								}
+								if (doesBankHave){
+									for (int i = 0; i < bank.users.size(); i++){
+										if (operation == bank.users[i].id && myPw == bank.users[i].Password){
+											areMatched = true;
+											operation = i;
+											break;
+										}
+										else if (operation == bank.users[i].id && myPw != bank.users[i].Password){
+											areMatched = false;
+										}
+									}
+									if (areMatched){
+										costumer = &bank.users[operation];
+										ui.printTitle("Logged in");
+									}
+									else {
+										ui.showResult(Results::InvalidPassword);
+									}
+								}
+								else {
+									ui.showResult(Results::NoUser);
+								}
+								areMatched = false;
+								doesBankHave = false;
+								operation = 0;
+							}
+							break; 
+						}
+					case 3: {
+							running = false;
+							bank.saveDatas(date);
+							break;
+						}
+					default : {
+						ui.printTitle("Invalid Option!");
+						break;
+					}
+				}
+				break;
+			}
 			case 2: {
-					if (bank.users.size() == 0){
-						operation = 0;
-						cout << "Please sign up first!" << "\n";
-						continue;
-					} else {
-						ui.printTitle("Enter user id");
+				operation = 0;
+				ui.askATMLocation(bank);
+				cin >> operation;
+				int currentATM;
+				if (operation > bank.ATMs.size()){
+					ui.printTitle("Invalid Option");
+					continue;
+				} else {
+					currentATM = --operation;
+				}
+				bool doesCardExist = false;
+				int currentCard;
+				ui.askCard();
+				cin.ignore();
+				getline(cin, myCards);
+				for (int i = 0; i < bank.cards.size(); i++){
+					if (myCards == bank.cards[i].cardNumber || myCards == bank.cards[i].getCardNumber()){
+						doesCardExist = true;
+						currentCard = i;
+						break;
+					}
+				}
+				if(doesCardExist){
+					ui.askCardPIN();
+					cin >> operation;
+					if (operation == bank.cards[currentCard].PIN){
+						ui.ATMMenuUI();
 						operation = 0;
 						cin >> operation;
-						ui.printTitle("Enter password");
-						cin >> myPw;
-						for (int i = 0; i < bank.users.size(); i++){
-							if (operation == bank.users[i].id){
-								doesBankHave = true;
+						switch (operation){
+							case 1: {
+									amount = 0;
+									std::cout << "How much money do you want to withdraw?" << "\n";
+									cin >> amount;
+									Results r1 = bank.ATMs[currentATM].withdraw(amount, bank.cards[currentCard].userID, bank, date);
+									ui.showResult(r1);
+									bank.saveDatas(date);
+								break;
+							}
+							case 2: {
+									amount = 0;
+									std::cout << "How much money do you want to deposit?" << "\n";
+									cin >> amount;
+									Results r1 = bank.ATMs[currentATM].deposit(amount, bank.cards[currentCard].userID, bank, date);
+									ui.showResult(r1);
+									bank.saveDatas(date);
+								break;
+							}
+							case 3: {
+								running = false;
+								bank.saveDatas(date);
+								break;
+							}
+							default: {
+								ui.printTitle("Invalid Option!");
+								break;
 							}
 						}
-						if (doesBankHave){
-							for (int i = 0; i < bank.users.size(); i++){
-								if (operation == bank.users[i].id && myPw == bank.users[i].Password){
-									areMatched = true;
-									operation = i;
-									break;
-								}
-								else if (operation == bank.users[i].id && myPw != bank.users[i].Password){
-									areMatched = false;
-								}
-							}
-							if (areMatched){
-								costumer = &bank.users[operation];
-								ui.printTitle("Logged in");
-							}
-							else {
-								ui.showResult(Results::InvalidPassword);
-							}
-						}
-						else {
-							ui.showResult(Results::NoUser);
-						}
-						areMatched = false;
-						doesBankHave = false;
-						operation = 0;
 					}
-					break; 
+				} else {
+					ui.showResult(Results::NoCard);
 				}
-				default : {
-					ui.printTitle("Invalid Option!");
-					break;
-				}
+				break;
+			}
+			case 3:{
+				running = false;
+				bank.saveDatas(date);
+				break;
+			}
+			default: {
+				ui.printTitle("Invalid Option!");
+				break;
+			}
 		}
-	}while (costumer == nullptr);
+	}while (costumer == nullptr && running);
 	timeThread.detach();
 	do {
+		if (!running) break;
 		cout << date.getDate() << "\n";
 		ui.askTransaction();
 		cin >> operation;
@@ -301,7 +399,7 @@ int main (){
 						operation = 0;
 						ui.askPIN();
 						cin >> operation;
-						emp.createCard(*costumer, operation, date);
+						emp.createCard(*costumer, operation, date, bank);
 						ui.showBankCard(*costumer);
 						break;
 					}

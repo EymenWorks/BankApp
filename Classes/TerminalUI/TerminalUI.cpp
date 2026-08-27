@@ -11,14 +11,31 @@ void TerminalUI::showResult (Results result){
 		case Results::NoAccount: printTitle("Account not found"); break;
 		case Results::InvalidPassword: printTitle("Wrong password"); break;
 		case Results::NoUser: printTitle("User not found"); break;
-		case Results::NoCard: printTitle("You do not have any card!"); break;
+		case Results::NoCard: printTitle("Card not found"); break;
+		case Results::CashDepositNotAllowed: printTitle("Deposit Not Allowed!"); break;
 	}
 }
 
 void TerminalUI::mainMenu (){
+	printTitle("WELCOME");
+	std::cout << "|" << " 1:Bank" << std::right << std::setw(34) << "|" << "\n";
+	std::cout << "|" << " 2:ATM" << std::right << std::setw(35) << "|" << "\n";
+	std::cout << "|" << " 3:Exit" << std::right << std::setw(34) << "|" << "\n";
+	divider(1);
+}
+
+void TerminalUI::bankMenuUI(){
 	printTitle("BANK");
 	std::cout << "|" << " 1:Sign up" << std::right << std::setw(31) << "|" << "\n";
 	std::cout << "|" << " 2:Log in" << std::right << std::setw(32) << "|" << "\n";
+	std::cout << "|" << " 3:Exit" << std::right << std::setw(34) << "|" << "\n";
+	divider(1);
+}
+void TerminalUI::ATMMenuUI(){
+	printTitle("ATM");
+	std::cout << "|" << " 1: Withdraw" << std::right << std::setw(29) << "|" << "\n";
+	std::cout << "|" << " 2: Deposit" << std::right << std::setw(30) << "|" << "\n";
+	std::cout << "|" << " 3: Exit" << std::right << std::setw(33) << "|" << "\n";
 	divider(1);
 }
 
@@ -204,5 +221,27 @@ void TerminalUI::showBankCard(User& currentUser){
 void TerminalUI::askPIN(){
 	printTitle("BANK");
 	std::cout << "|" << " Set a PIN!" << std::right << std::setw(30) << "|" << "\n";
+	divider(1);
+}
+
+void TerminalUI::askCard(){
+	printTitle("ATM");
+	std::cout << "|" << " Enter card number" << std::right << std::setw(23) << "|" << "\n";
+	divider(1);
+}
+
+void TerminalUI::askCardPIN(){
+	printTitle("ATM");
+	std::cout << "|" << " Enter card PIN" << std::right << std::setw(26) << "|" << "\n";
+	divider(1);
+}
+
+void TerminalUI::askATMLocation(Bank& bank){
+	printTitle("ATM");
+	std::cout << "|" << " Choose the ATM" << std::right << std::setw(26) << "|" << "\n";
+	divider(1);
+	for (int i = 0; i < bank.ATMs.size(); i++){
+		std::cout << "|" << " " << i+1 << ":" << bank.ATMs[i].getLocation() << std::right << std::setw(38-bank.ATMs[i].getLocation().size()) << "|" << "\n";
+	}
 	divider(1);
 }

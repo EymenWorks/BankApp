@@ -16,7 +16,7 @@ enum class Results{
 	CardExpired,
 	InvalidPIN,
 	TooManyPINAttempts,
-	CashDepositNotAllowed,
+	CashDepositNotAllowed, //
 	DepositLimitExceed,
 	ReceiverAccountNotFound,
 	SameAccountTransfer,
